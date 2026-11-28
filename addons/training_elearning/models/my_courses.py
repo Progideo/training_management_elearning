@@ -43,18 +43,19 @@ class TrainingMyCourses(models.AbstractModel):
         for member in self._learning_memberships():
             completion = member.completion or 0
             if completion >= 100:
-                label, button = self.env._("Completed"), self.env._("Review course")
+                label, button, kind = self.env._("Completed"), self.env._("Review course"), "done"
             elif completion:
-                label, button = self.env._("Ongoing"), self.env._("Continue")
+                label, button, kind = self.env._("Ongoing"), self.env._("Continue"), "ongoing"
             else:
-                label, button = self.env._("Not started"), self.env._("Start")
+                label, button, kind = self.env._("Not started"), self.env._("Start"), "upcoming"
             detail = []
             if member.learning_ends_at:
                 local = fields.Datetime.context_timestamp(self.env.user, member.learning_ends_at)
-                detail.append(self.env._("access until %(date)s", date=format_date(self.env, local.date())))
+                detail.append(self.env._("access until %(date)s", date=format_date(self.env, local.date(), date_format="d MMM y")))
             rows.append(
                 {
                     "label": label,
+                    "kind": kind,
                     "ongoing": 0 < completion < 100,
                     "name": member.channel_id.name,
                     "detail": " · ".join(detail),

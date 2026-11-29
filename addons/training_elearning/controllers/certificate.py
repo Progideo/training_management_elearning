@@ -70,7 +70,11 @@ class CertificatePortal(http.Controller):
         try:
             if post.get("decision") not in ("accept", "refuse"):
                 raise ValidationError(request.env._("Choose an explicit decision"))
-            certificate_service()._own_consent(consent_id)._decide(post["decision"] == "accept")
+            consent = certificate_service()._own_consent(consent_id)
+            consent._decide(post["decision"] == "accept")
+            member = consent.sudo().membership_id
+            if consent.sudo().certificate_id and member:
+                return private(request.redirect("/my/learning/%s" % member.id))
             return private(request.redirect("/my/learning-certificates/consent/%s" % consent_id))
         except (AccessError, MissingError):
             raise request.not_found() from None

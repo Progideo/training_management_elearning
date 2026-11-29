@@ -86,6 +86,22 @@ class TestLearningCertificates(CertificateCase):
         with self.assertRaises(AccessError):
             document.with_user(self.learner).read(["pdf"])
 
+    def test_consent_on_completed_course_issues_without_internal_validation(self):
+        _course, _slide, member = self.completed_course()
+        consent = self.consent(member)
+        document = consent.sudo().certificate_id
+        self.assertTrue(document)
+        self.assertEqual(document.state, "valid")
+        self.assertEqual(document.issued_by, self.learner)
+        self.assertEqual(document.title, member.channel_id.training_course_id.name or member.channel_id.name)
+        owned = self.env["training.elearning.certificate.service"].with_user(self.learner)._own_document(document.id)
+        self.assertTrue(owned.pdf.content.startswith(b"%PDF-"))
+        # A second consent keeps the valid certificate instead of issuing another one.
+        self.assertFalse(self.consent(member).sudo().certificate_id)
+        self.assertEqual(
+            self.env["training.elearning.certificate"].search_count([("membership_id", "=", member.id)]), 1
+        )
+
     def test_refusal_allows_achievement_without_automatic_document(self):
         course, slide = self.edition("Fictional declined certificate")
         member = self.member(course)
@@ -146,8 +162,13 @@ class TestLearningCertificates(CertificateCase):
 
     def test_changed_identity_and_foreign_coordinator_are_rejected(self):
         _course, _slide, member = self.completed_course()
-        consent = self.consent(member)
+        consent = self.env["training.elearning.certificate.service"].with_user(self.learner)._prepare(
+            membership_id=member.id, registration_id=None, reactivation_id=None
+        )
         self.learner.partner_id.name = "Fictional identity changed after consent"
+        consent._decide(True)
+        self.assertEqual(consent.state, "accepted")
+        self.assertFalse(consent.sudo().certificate_id)
         with self.assertRaises(ValidationError):
             consent.with_user(self.pedagogy)._issue()
         with self.assertRaises(AccessError):
@@ -206,10 +227,17 @@ class TestLearningCertificatePortal(CertificateCase, HttpCase):
         self.assertIn("Toute personne possédant ce lien", preview.text)
         consent_id = int(preview.url.rstrip("/").rsplit("/", 1)[1])
         decide = "/my/learning-certificates/consent/%s/decide" % consent_id
-        self.assertEqual(self.url_open(decide, data={"decision": "accept", "csrf_token": token}).status_code, 200)
+        decided = self.url_open(decide, data={"decision": "accept", "csrf_token": token})
+        self.assertEqual(decided.status_code, 200)
         consent = self.env["training.elearning.certificate.consent"].browse(consent_id)
-        document = consent.with_user(self.pedagogy)._issue()
+        # Issued on consent, without internal validation, and offered on the course page.
+        document = consent.certificate_id
+        self.assertTrue(document)
+        self.assertEqual(consent.with_user(self.pedagogy)._issue(), document)
         own_url = "/my/learning-certificates/%s/file" % document.id
+        self.assertTrue(decided.url.endswith("/my/learning/%s" % member.id))
+        self.assertIn(own_url, decided.text)
+        self.assertIn("Télécharger mon attestation", decided.text)
         pdf = self.url_open(own_url)
         self.assertEqual(pdf.status_code, 200)
         self.assertEqual(pdf.content, document.pdf.content)

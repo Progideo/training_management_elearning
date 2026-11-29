@@ -27,6 +27,11 @@ def staff(record):
     record.with_env(record.env(su=False)).check_access("read")
 
 
+def course_title(channel):
+    """Title printed on a course certificate: the course, without the edition."""
+    return channel.training_course_id.name or channel.name
+
+
 def source_values(record):
     source = record.sudo()
     if source.membership_id:
@@ -34,7 +39,7 @@ def source_values(record):
         progress = member._learning_progress()
         return {
             "name": member.partner_id.name,
-            "title": member.channel_id.name,
+            "title": course_title(member.channel_id),
             "complete": progress["complete"],
             "completed_at": member.completion_date,
         }
@@ -134,6 +139,9 @@ class Consent(models.Model):
             self._store({"state": state, "decided_at": fields.Datetime.now()})
             if accepted and self.reactivation_id:
                 self.reactivation_id._enable_public(self)
+            elif accepted and self._holder_can_issue():
+                # Issued on the holder's consent, without internal validation.
+                self.sudo()._issue_locked(by_holder=True)
         return True
 
     def action_issue(self):
@@ -163,9 +171,31 @@ class Consent(models.Model):
             return self._issue_locked(replacement_reason=replacement_reason)
 
     @api.private
-    def _issue_locked(self, replacement_reason=None):
+    def _holder_can_issue(self):
+        """True when the accepted preview still matches a complete source with no valid certificate."""
+        source = source_values(self)
+        return (
+            source["complete"]
+            and (source["name"], source["title"]) == (self.holder_name, self.title)
+            and not self._valid_certificate()
+        )
+
+    def _valid_certificate(self):
+        """The holder's valid certificate for the same course or path, if any."""
         self.ensure_one()
-        staff(self)
+        consent = self.sudo()
+        domain = [("state", "=", "valid"), ("user_id", "=", consent.user_id.id)]
+        domain += (
+            [("membership_id", "=", consent.membership_id.id)]
+            if consent.membership_id
+            else [("registration_id", "=", consent.registration_id.id)]
+        )
+        return self.env["training.elearning.certificate"].sudo().search(domain, limit=1)
+
+    def _issue_locked(self, replacement_reason=None, by_holder=False):
+        self.ensure_one()
+        if not by_holder:
+            staff(self)
         self._lock_source()
         if self.certificate_id:
             return self.certificate_id

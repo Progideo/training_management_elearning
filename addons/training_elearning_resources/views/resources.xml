@@ -17,16 +17,12 @@
   <template id="course_resources_portal" inherit_id="training_elearning.course">
     <xpath expr="//p[@t-if='expired']" position="after">
       <t t-set="resource_rows" t-value="request.env['training.elearning.resource.service']._rows(member.id)"/>
-      <section t-if="resource_rows" aria-label="Ressources complémentaires">
-        <h2>Ressources complémentaires</h2>
-        <article t-foreach="resource_rows" t-as="resource_row">
-          <h3 class="h5" t-out="resource_row['title']"/>
-          <ul><li t-foreach="resource_row['entries']" t-as="resource">
-            <a t-att-href="resource['url']" rel="noreferrer noopener" t-out="resource['name']"/>
-            <span t-if="resource['type']=='url'"> · Site externe</span>
-            <span t-else=""> · Télécharger (<t t-out="resource['filename']"/>)</span>
-          </li></ul>
-        </article>
+      <section t-if="resource_rows" aria-labelledby="learning-resources-title" class="o_learning_box p-3 d-flex flex-column gap-2">
+        <h2 id="learning-resources-title" class="h6 mb-0">Ressources complémentaires</h2>
+        <div t-foreach="resource_rows" t-as="resource_row" class="d-flex flex-column gap-1">
+          <h3 class="small fw-bold mb-0" t-out="resource_row['title']"/>
+          <a t-foreach="resource_row['entries']" t-as="resource" t-att-href="resource['url']" rel="noreferrer noopener" t-out="resource['name']"/>
+        </div>
       </section>
     </xpath>
   </template>

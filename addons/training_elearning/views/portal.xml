@@ -123,10 +123,8 @@
                 <input type="hidden" name="membership_id" t-att-value="member.id"/>
                 <button class="btn btn-outline-primary" type="submit" t-att-disabled="None if progress['complete'] else 'disabled'">Demander mon attestation</button>
               </form>
-              <a href="/my/learning-certificates" class="small">Mon historique d’attestations</a>
-              <a t-att-href="'/my/learning/%s/history' % member.id" class="small">Mon historique pédagogique</a>
             </section>
-            <p t-if="expired" class="small mb-0">Vos états et scores restent consultables.</p>
+            <p t-if="expired" class="small mb-0">Vos états et scores restent consultables dans <a t-att-href="'/my/learning/%s/history' % member.id">Mon historique pédagogique</a>.</p>
             <section t-if="contact_email" aria-labelledby="learning-help-title" class="o_learning_box p-3 d-flex flex-column gap-2">
               <h2 id="learning-help-title" class="h6 mb-0">Une question ?</h2>
               <p class="small mb-0">Votre message est envoyé à <t t-out="contact_email"/>.</p>

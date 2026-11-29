@@ -2,7 +2,7 @@
 {
     "name": "Training eLearning Resources",
     "summary": "Private supplementary files and links under existing course access",
-    "version": "20.0.1.0.1",
+    "version": "20.0.1.0.2",
     "category": "Website/eLearning",
     "author": "Training Management contributors",
     "website": "https://github.com/Progideo/training_management_elearning",

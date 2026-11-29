@@ -14,27 +14,126 @@
     </t>
   </template>
   <template id="course" name="Private autonomous course">
-    <t t-call="portal.portal_layout" additional_title.translate="Mon cours autonome">
-      <div class="container py-4">
-        <a href="/my/learning">Mes cours</a>
-        <h1 t-out="member.channel_id.name" />
-        <p>Progression : <t t-out="progress['percentage']" /> %</p>
-        <p>Accès ouvert depuis le <t t-out="access_started_at"/> ; consultation autorisée jusqu’au <t t-out="access_ends_at"/> · fuseau : <t t-out="timezone"/>.</p>
-        <p>Plusieurs achats peuvent cumuler vos droits sur cette édition tout en conservant un suivi pédagogique unique. Les acquis antérieurs de cette édition restent pris en compte ; chaque financeur voit uniquement le bilan de son achat.</p>
-        <p><a t-att-href="'/my/learning/%s/history' % member.id">Mon historique pédagogique</a> · <a href="/my/learning-certificates">Mon historique d’attestations</a></p>
-        <form method="post" action="/my/learning-certificates/prepare"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="hidden" name="membership_id" t-att-value="member.id"/><button class="btn btn-outline-primary mb-3" type="submit">Prévisualiser une demande d’attestation</button></form>
-        <p t-if="expired">L’accès pédagogique est terminé. Vos états et scores sont conservés.</p>
-        <ul>
-          <li t-foreach="rows" t-as="row">
-            <strong t-out="row['title']" /> · <span t-if="row['required']">Obligatoire</span>
-            <span t-else="">Facultatif</span> · <span t-if="row['status']['complete']">Terminé selon le critère prévu</span>
-            <span t-elif="row['status'].get('unavailable')">Activité temporairement indisponible ; obligation conservée</span><span t-elif="row['status'].get('waiting_correction')">En attente de correction</span><span t-elif="row['status'].get('revision_requested')">Révision demandée ; consulter le retour individuel</span><span t-else="">À réaliser</span>
-            <span t-if="row['status'].get('score') is not None"> · Meilleur score : <t t-out="round(row['status']['score'],2)" /> %</span>
-            <a t-if="row['available']" class="btn btn-outline-primary ms-2" t-att-href="row['url']">Ouvrir l’activité</a>
-            <span t-elif="not expired" class="ms-2">Accès soumis aux prérequis ou à la disponibilité de l’activité.</span>
-          </li>
-        </ul>
-        <p>Aucune attestation ou certification n’est délivrée automatiquement par un résultat d’examen.</p>
+    <t t-call="website.layout" additional_title="member.channel_id.name">
+      <div id="wrap" class="o_learning_course">
+        <section class="o_learning_banner">
+          <div class="container py-4 d-flex flex-wrap gap-4 align-items-center">
+            <div class="flex-grow-1 d-flex flex-column gap-2" style="flex-basis: 30rem">
+              <nav aria-label="Fil d’Ariane" class="small o_not_editable">
+                <a t-att-href="courses_url">Mes cours</a>
+                <t t-if="path"> / <a t-att-href="path['url']" t-out="path['name']"/> / Module <t t-out="path['index']"/> sur <t t-out="path['count']"/></t>
+              </nav>
+              <div class="d-flex flex-wrap gap-2">
+                <span t-if="expired" class="badge rounded-0 text-bg-secondary">Accès terminé</span>
+                <span t-elif="progress['complete']" class="badge rounded-0 text-bg-success">Terminé</span>
+                <span t-else="" class="badge rounded-0 text-bg-primary">En cours</span>
+                <span t-if="path" class="badge rounded-0 text-bg-warning"><t t-out="path['name']"/> · module <t t-out="path['index']"/> sur <t t-out="path['count']"/></span>
+              </div>
+              <h1 class="mb-0" t-out="member.channel_id.name"/>
+              <p class="mb-0"><t t-out="chapter_count"/> chapitre(s) · accès jusqu’au <t t-out="access_ends_at"/></p>
+              <div t-if="expired">L’accès pédagogique est terminé. Vos états et scores sont conservés.</div>
+              <div t-if="resume and not expired" class="mt-1">
+                <a class="btn btn-primary" t-att-href="resume['url']">Continuer : <t t-out="resume['title']"/></a>
+              </div>
+            </div>
+            <div class="bg-white p-3 d-flex flex-column gap-2" style="flex: 0 1 18rem">
+              <div class="d-flex justify-content-between align-items-baseline"><strong>Progression</strong><span class="fs-3 fw-bold"><t t-out="progress['percentage']"/> %</span></div>
+              <div class="progress rounded-0" role="progressbar" t-att-aria-valuenow="progress['percentage']" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" t-attf-style="width: #{progress['percentage']}%"/></div>
+              <p class="mb-0 small"><t t-out="done_chapters"/> chapitre(s) sur <t t-out="chapter_count"/> terminé(s)</p>
+            </div>
+          </div>
+        </section>
+
+        <section t-if="path" aria-labelledby="learning-path-title" class="border-bottom">
+          <div class="container py-3 d-flex flex-wrap gap-3 align-items-center">
+            <h2 id="learning-path-title" class="h6 mb-0">Votre parcours</h2>
+            <ol class="o_learning_modules">
+              <li t-foreach="path['modules']" t-as="module" t-att-class="'o_current' if module['current'] else None" t-att-aria-current="'step' if module['current'] else None">
+                <span class="small fw-bold d-block">Module <t t-out="module_index + 1"/> · <t t-if="module['complete']">terminé</t><t t-elif="module['current']">en cours</t><t t-else="">à venir</t></span>
+                <a t-if="module['url'] and not module['current']" t-att-href="module['url']" class="fw-bold" t-out="module['title']"/>
+                <strong t-else="" t-out="module['title']"/>
+              </li>
+            </ol>
+            <a t-att-href="path['url']" class="fw-bold">Voir le parcours</a>
+          </div>
+        </section>
+
+        <div class="container py-4 o_learning_layout">
+          <nav aria-labelledby="learning-guide-title" class="o_learning_guide o_learning_box bg-white p-3">
+            <h2 id="learning-guide-title" class="h6">Guide du cours</h2>
+            <t t-foreach="chapters" t-as="row">
+              <t t-set="row_label" t-value="'Fin du module' if row['final'] and path else ('Fin de la formation' if row['final'] else '%s. %s' % (row['number'], row['name']))"/>
+              <span t-if="row['locked']" class="o_locked">
+                <svg width="18" height="18" viewBox="0 0 22 22" aria-hidden="true"><rect x="5" y="10" width="12" height="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a3 3 0 0 1 6 0v3" stroke="currentColor" stroke-width="2" fill="none"/></svg><span class="flex-grow-1"><t t-out="row_label"/><span t-if="row['final']" class="d-block small">Évaluation finale</span></span><span class="small fw-bold">Verrouillé</span>
+              </span>
+              <a t-else="" t-att-href="'/my/learning/%s?chapter=%s' % (member.id, row['key'])" t-att-class="'o_current' if chapter and row['key'] == chapter['key'] else None" t-att-aria-current="'step' if chapter and row['key'] == chapter['key'] else None">
+                <span class="flex-grow-1"><t t-out="row_label"/><span t-if="row['final']" class="d-block small fw-normal">Évaluation finale</span></span>
+                <span t-if="row['done']" class="small o_learning_state_done">Terminé</span>
+                <span t-else="" class="small o_learning_state_wait">En cours</span>
+              </a>
+            </t>
+          </nav>
+
+          <div class="d-flex flex-column gap-3" style="min-width: 0">
+            <section t-if="chapter" id="learning-chapter" aria-labelledby="learning-chapter-title" class="o_learning_chapter">
+              <div class="p-3 bg-light">
+                <p t-if="not chapter['final']" class="small fw-bold mb-0">Chapitre <t t-out="chapter['number']"/> sur <t t-out="chapter_count"/> · <t t-if="chapter['done']">terminé</t><t t-else="">en cours</t></p>
+                <h2 id="learning-chapter-title" class="h4 mb-0"><t t-if="chapter['final']">Évaluation finale</t><t t-else="" t-out="chapter['name']"/></h2>
+              </div>
+              <t t-foreach="[('course', 'Cours'), ('practice', 'TP'), ('exercise', 'Exercices')] if not chapter['final'] else [('exercise', '')]" t-as="part">
+                <t t-set="part_items" t-value="[i for i in chapter['items'] if i['part'] == part[0]]"/>
+                <div t-if="part_items" class="o_learning_part p-3">
+                  <h3 t-if="part[1]" class="h6 mb-1" t-out="part[1]"/>
+                  <div t-foreach="part_items" t-as="item" class="o_learning_item">
+                    <span class="o_learning_kind"><t t-if="item['kind'] == 'article'">Lecture</t><t t-elif="item['kind'] == 'pdf'">PDF</t><t t-elif="item['kind'] == 'video'">Vidéo</t><t t-elif="item['kind'] == 'task'">TP</t><t t-elif="item['kind'] == 'exam'">Examen</t><t t-else="">Interactif</t></span>
+                    <div class="flex-grow-1">
+                      <a t-if="item['available']" t-att-href="item['url']" class="fw-bold" t-out="item['title']"/>
+                      <strong t-else="" t-out="item['title']"/>
+                      <div class="small">
+                        <t t-if="item['required']">Obligatoire</t><t t-else="">Facultatif</t>
+                        <t t-if="item['status'].get('score') is not None"> · meilleur score <t t-out="round(item['status']['score'])"/> %</t>
+                      </div>
+                    </div>
+                    <span t-if="item['status']['complete']" class="small o_learning_state_done">Terminé</span>
+                    <span t-elif="item['status'].get('waiting_correction')" class="small o_learning_state_done">Rendu · en correction</span>
+                    <span t-elif="item['status'].get('revision_requested')" class="small o_learning_state_wait">Révision demandée</span>
+                    <span t-elif="item['done']" class="small o_learning_state_done">Fait</span>
+                    <span t-elif="item['status'].get('unavailable')" class="small o_learning_state_todo">Indisponible</span>
+                    <a t-elif="item['available'] and not expired" t-att-href="item['url']" class="btn btn-sm btn-primary">Commencer</a>
+                    <span t-else="" class="small o_learning_state_todo">À faire</span>
+                  </div>
+                </div>
+              </t>
+            </section>
+            <nav t-if="chapter" aria-label="Chapitres" class="d-flex justify-content-between flex-wrap gap-2">
+              <a t-if="previous" class="btn btn-outline-primary" t-att-href="'/my/learning/%s?chapter=%s' % (member.id, previous['key'])">← Précédent</a><span t-else=""/>
+              <t t-if="following">
+                <a t-if="not following['locked']" class="btn btn-outline-primary" t-att-href="'/my/learning/%s?chapter=%s' % (member.id, following['key'])">Suivant →</a>
+                <span t-else="" class="d-flex align-items-center gap-2 flex-wrap"><span class="small">Terminez ce chapitre pour ouvrir le suivant</span><button type="button" class="btn btn-outline-secondary" disabled="disabled">Suivant →</button></span>
+              </t>
+            </nav>
+          </div>
+
+          <aside class="d-flex flex-column gap-3">
+            <section aria-labelledby="learning-certificate-title" class="o_learning_box p-3 d-flex flex-column gap-2">
+              <h2 id="learning-certificate-title" class="h6 mb-0">Mon attestation</h2>
+              <p class="small mb-0">Délivrée quand tous les chapitres sont terminés et l’évaluation finale réussie.</p>
+              <form method="post" action="/my/learning-certificates/prepare">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <input type="hidden" name="membership_id" t-att-value="member.id"/>
+                <button class="btn btn-outline-primary" type="submit" t-att-disabled="None if progress['complete'] else 'disabled'">Demander mon attestation</button>
+              </form>
+              <a href="/my/learning-certificates" class="small">Mon historique d’attestations</a>
+              <a t-att-href="'/my/learning/%s/history' % member.id" class="small">Mon historique pédagogique</a>
+            </section>
+            <p t-if="expired" class="small mb-0">Vos états et scores restent consultables.</p>
+            <section t-if="contact_email" aria-labelledby="learning-help-title" class="o_learning_box p-3 d-flex flex-column gap-2">
+              <h2 id="learning-help-title" class="h6 mb-0">Une question ?</h2>
+              <p class="small mb-0">Votre message est envoyé à <t t-out="contact_email"/>.</p>
+              <a class="btn btn-outline-primary align-self-start" t-att-href="contact_url">Envoyer un message</a>
+            </section>
+          </aside>
+        </div>
       </div>
     </t>
   </template>

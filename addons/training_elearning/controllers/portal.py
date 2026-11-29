@@ -1,7 +1,7 @@
 """Private native lessons; all content and declarations recheck the owned grant."""
 
 import re
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 from lxml import html
 from markupsafe import Markup
 from odoo import http, fields
@@ -68,49 +68,82 @@ class Portal(http.Controller):
         return private(request.render("training_elearning.workspace", {"memberships": allowed}))
 
     @http.route("/my/learning/<int:membership_id>", type="http", auth="user", website=True, methods=["GET"])
-    def course(self, membership_id, **kw):
+    def course(self, membership_id, chapter=None, **kw):
         try:
-            service = request.env["training.elearning.service"]
+            service = request.env["training.elearning.service"].with_context(learning_chapters={})
             member = service._membership(membership_id, history=True)
-            rows = []
-            for item in member._learning_plan()["slides"]:
-                available = True
-                try:
-                    if item["kind"] == "task":
-                        request.env["training.elearning.practical.service"]._context(member.id, item["id"])
-                    else:
-                        service._activity(member.id, item["id"])
-                except AccessError:
-                    available = False
-                rows.append(
-                    {
-                        "title": item["title"],
-                        "required": item["required"],
-                        "status": service._item_status(member, item),
-                        "available": available,
-                        "url": service._activity_url(member, item),
-                    }
-                )
+            chapters = service._chapters(member)
+            for row in chapters:
+                for item in row["items"]:
+                    item["available"] = False
+                    if not row["locked"]:
+                        try:
+                            if item["kind"] == "task":
+                                request.env["training.elearning.practical.service"]._context(member.id, item["id"])
+                            else:
+                                service._activity(member.id, item["id"])
+                            item["available"] = True
+                        except AccessError:
+                            pass
+                    item["url"] = service._activity_url(member, item)
+            current = next((c for c in chapters if not c["done"] and not c["locked"]), chapters[-1] if chapters else None)
+            shown = next((c for c in chapters if c["key"] == chapter and not c["locked"]), current)
+            position = chapters.index(shown) if shown else 0
+            following = chapters[position + 1] if shown and position + 1 < len(chapters) else None
+            resume = next((i for i in current["items"] if not i["done"] and i["available"]), None) if current else None
+            tz = request.env.user.tz or "UTC"
+            company = member.channel_id.sudo().learning_company_id or request.env.company
             return private(
                 request.render(
                     "training_elearning.course",
                     {
                         "member": member,
-                        "rows": rows,
+                        "chapters": chapters,
+                        "chapter": shown,
+                        "current": current,
+                        "previous": chapters[position - 1] if shown and position > 0 else None,
+                        "following": following,
+                        "resume": resume,
+                        "path": self._course_path(member),
+                        # « My courses » belongs to Training Management when it is installed.
+                        "courses_url": "/my/trainings" if "training.enrollment" in request.env else "/my/learning",
                         "progress": member._learning_progress(),
+                        "done_chapters": len([c for c in chapters if c["done"] and not c["final"]]),
+                        "chapter_count": len([c for c in chapters if not c["final"]]),
                         "expired": member.learning_ends_at <= fields.Datetime.now(),
-                        "access_started_at": format_datetime(
-                            request.env, member.learning_started_at, tz=request.env.user.tz or "UTC"
-                        ),
                         "access_ends_at": format_datetime(
-                            request.env, member.learning_ends_at, tz=request.env.user.tz or "UTC"
+                            request.env, member.learning_ends_at, tz=tz, dt_format="d MMMM y"
                         ),
-                        "timezone": request.env.user.tz or "UTC",
+                        "contact_email": company.email or "",
+                        "contact_url": "mailto:%s?subject=%s" % (company.email, quote(member.channel_id.name or ""))
+                        if company.email
+                        else False,
+                        "timezone": tz,
                     },
                 )
             )
         except (AccessError, MissingError):
             raise request.not_found() from None
+
+    @staticmethod
+    def _course_path(member):
+        """Learning path this course belongs to for the person, with its modules."""
+        items = request.env["training.elearning.path.item"].sudo().search([("membership_id", "=", member.id)])
+        for registration in items.registration_id:
+            try:
+                data = request.env["training.elearning.path.service"]._view(registration.id)
+            except (AccessError, MissingError):
+                continue
+            rows = data["summary"]["rows"]
+            index = next((n for n, row in enumerate(rows, start=1) if row["member"] == member.id), 0)
+            return {
+                "name": data["name"],
+                "url": "/my/learning-paths/%s" % registration.id,
+                "index": index,
+                "count": len(rows),
+                "modules": [dict(row, current=row["member"] == member.id) for row in rows],
+            }
+        return False
 
     @http.route("/my/learning/<int:membership_id>/history", type="http", auth="user", website=True, methods=["GET"])
     def history(self, membership_id, **kw):

@@ -1,0 +1,108 @@
+"""Chapters of an autonomous course: the course sections, completed in order.
+
+A chapter is a section of the course (``slide.slide`` category). It is done when its
+lessons are consulted and its practical work and exercises are done, whatever the
+score: a submitted practical work counts even before its correction. A chapter opens
+when the previous ones are done. The exams of the last chapter form a final step,
+open once every chapter is done.
+"""
+
+from odoo import api, models
+from odoo.exceptions import AccessError
+
+LESSONS = ("article", "pdf", "video")
+
+
+class Service(models.AbstractModel):
+    _inherit = "training.elearning.service"
+
+    @api.private
+    def _chapter_part(self, item):
+        if item["kind"] in LESSONS:
+            return "course"
+        if item["kind"] == "task":
+            return "practice"
+        return "exercise"
+
+    @api.private
+    def _chapter_item_done(self, item, status):
+        if status["complete"] or item["kind"] in LESSONS:
+            return bool(status["complete"])
+        if item["kind"] == "task":
+            return bool(status.get("waiting_correction") or status.get("revision_requested"))
+        return status.get("score") is not None or status.get("state") not in (None, "todo", "unavailable")
+
+    @api.private
+    def _chapters(self, member):
+        """Ordered chapters of a membership, with their items, state and lock."""
+        cache = self.env.context.get("learning_chapters")
+        if cache is not None and member.id in cache:
+            return cache[member.id]
+        items = member._learning_plan()["slides"]
+        slides = {s.id: s for s in self.env["slide.slide"].sudo().browse([i["id"] for i in items]).exists()}
+        chapters = []
+        for item in items:
+            section = slides[item["id"]].category_id if item["id"] in slides else self.env["slide.slide"]
+            if not chapters or chapters[-1]["section"] != section:
+                chapters.append({"section": section, "name": section.name or member.channel_id.name, "items": []})
+            status = self._item_status(member, item)
+            chapters[-1]["items"].append(
+                {
+                    **item,
+                    "part": self._chapter_part(item),
+                    "status": status,
+                    "done": self._chapter_item_done(item, status),
+                }
+            )
+        final = []
+        # A course without sections keeps a single chapter and its former behaviour.
+        if any(chapter["section"] for chapter in chapters):
+            last = chapters[-1]
+            final = [i for i in last["items"] if i["kind"] == "exam"]
+            last["items"] = [i for i in last["items"] if i["kind"] != "exam"]
+            if not last["items"]:
+                chapters.pop()
+        result = []
+        opened = True
+        for index, chapter in enumerate(chapters, start=1):
+            done = all(i["done"] for i in chapter["items"])
+            result.append(
+                {
+                    "key": str(index),
+                    "number": index,
+                    "name": chapter["name"],
+                    "items": chapter["items"],
+                    "done": done,
+                    "locked": not opened,
+                    "final": False,
+                }
+            )
+            opened = opened and done
+        if final:
+            result.append(
+                {
+                    "key": "final",
+                    "number": len(result) + 1,
+                    "name": "",
+                    "items": final,
+                    "done": all(i["done"] for i in final),
+                    "locked": not opened,
+                    "final": True,
+                }
+            )
+        if cache is not None:
+            cache[member.id] = result
+        return result
+
+    @api.private
+    def _chapter_locked(self, member, slide_id):
+        return any(
+            chapter["locked"] for chapter in self._chapters(member) for i in chapter["items"] if i["id"] == slide_id
+        )
+
+    @api.private
+    def _activity(self, membership_id, slide_id, *, lock=False):
+        member, slide, item = super()._activity(membership_id, slide_id, lock=lock)
+        if self._chapter_locked(member, slide_id):
+            raise AccessError(self.env._("Finish the previous chapter first."))
+        return member, slide, item

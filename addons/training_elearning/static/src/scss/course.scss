@@ -1,0 +1,24 @@
+// Page of an autonomous course: guide, current chapter and side blocks.
+.o_learning_course {
+    .o_learning_layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; align-items: start; }
+    @media (min-width: 1100px) {
+        .o_learning_layout { grid-template-columns: 16rem minmax(0, 1fr) 16rem; }
+        .o_learning_guide { position: sticky; top: 1rem; }
+    }
+    .o_learning_banner { background: var(--light, #f8f9fa); }
+    .o_learning_box { border: 1px solid var(--border-color, #dee2e6); }
+    .o_learning_chapter { border: 2px solid var(--primary, #0d6efd); }
+    .o_learning_guide a { display: flex; gap: .6rem; align-items: center; padding: .6rem .5rem; text-decoration: none; }
+    .o_learning_guide a.o_current { background: color-mix(in srgb, var(--warning, #ffc107) 18%, #fff); border-left: 4px solid var(--warning, #ffc107); font-weight: 700; }
+    .o_learning_guide .o_locked { display: flex; gap: .6rem; align-items: center; padding: .6rem .5rem; color: var(--secondary, #6c757d); }
+    .o_learning_part + .o_learning_part { border-top: 1px solid var(--border-color, #dee2e6); }
+    .o_learning_item { display: flex; gap: .9rem; align-items: center; padding: .6rem 0; border-top: 1px solid var(--border-color, #dee2e6); flex-wrap: wrap; }
+    .o_learning_kind { min-width: 5rem; font-size: .75rem; font-weight: 700; text-align: center; padding: .1rem .3rem; background: var(--light, #f8f9fa); }
+    .o_learning_state_done { color: #0f5132; font-weight: 700; }
+    .o_learning_state_wait { color: var(--primary, #0d6efd); font-weight: 700; }
+    .o_learning_state_todo { color: var(--secondary, #6c757d); font-weight: 700; }
+    .o_learning_modules { display: flex; gap: .5rem; flex-wrap: wrap; list-style: none; padding: 0; margin: 0; flex: 1 1 auto; }
+    .o_learning_modules li { flex: 1 1 12rem; padding: .6rem .9rem; border: 1px solid var(--border-color, #dee2e6); }
+    .o_learning_modules li.o_current { border: 2px solid var(--primary, #0d6efd); }
+    .btn { border-radius: 0; }
+}

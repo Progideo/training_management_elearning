@@ -1,0 +1,65 @@
+"""Chapters of an autonomous course: sections completed in order, with a guide."""
+
+from odoo.exceptions import AccessError
+from odoo.tests import HttpCase, tagged
+
+from .test_activities import LessonCase
+
+
+class ChapterCase(LessonCase):
+    def chaptered(self):
+        course = self.course()
+        sections = self.env["slide.slide"].with_user(self.manager)
+        first_section = sections.create(
+            {"name": "Fictional chapter one", "channel_id": course.id, "is_category": True, "sequence": 1}
+        )
+        first = self.article(course, name="Fictional first lesson", sequence=2)
+        second_section = sections.create(
+            {"name": "Fictional chapter two", "channel_id": course.id, "is_category": True, "sequence": 3}
+        )
+        second = self.article(course, name="Fictional second lesson", sequence=4)
+        self.assertEqual(first.category_id, first_section)
+        self.assertEqual(second.category_id, second_section)
+        course.action_learning_publish()
+        return course, first, second, self.member(course)
+
+
+@tagged("post_install", "-at_install")
+class TestChapters(ChapterCase):
+    def test_next_chapter_opens_once_the_previous_one_is_done(self):
+        _course, first, second, member = self.chaptered()
+        service = self.env["training.elearning.service"].with_user(self.learner)
+        chapters = service._chapters(member)
+        self.assertEqual([c["name"] for c in chapters], ["Fictional chapter one", "Fictional chapter two"])
+        self.assertEqual([c["locked"] for c in chapters], [False, True])
+        self.assertEqual(chapters[0]["items"][0]["part"], "course")
+        with self.assertRaises(AccessError):
+            service._activity(member.id, second.id)
+        service._declare(member.id, first.id)
+        self.assertEqual([c["locked"] for c in service._chapters(member)], [False, False])
+        self.assertEqual(service._activity(member.id, second.id)[1], second)
+
+    def test_course_without_sections_keeps_one_open_chapter(self):
+        course = self.course()
+        lesson = self.article(course)
+        course.action_learning_publish()
+        member = self.member(course)
+        service = self.env["training.elearning.service"].with_user(self.learner)
+        chapters = service._chapters(member)
+        self.assertEqual(len(chapters), 1)
+        self.assertFalse(chapters[0]["locked"])
+        self.assertEqual(service._activity(member.id, lesson.id)[1], lesson)
+
+
+@tagged("post_install", "-at_install")
+class TestChapterPage(ChapterCase, HttpCase):
+    def test_page_shows_guide_and_current_chapter_only(self):
+        _course, first, second, member = self.chaptered()
+        self.authenticate(self.learner.login, self.learner.login)
+        page = self.url_open("/my/learning/%s" % member.id)
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("Fictional chapter two", page.text, "the guide lists every chapter")
+        self.assertIn("Fictional first lesson", page.text)
+        self.assertNotIn("Fictional second lesson", page.text, "only the current chapter is shown")
+        locked = self.url_open("/my/learning/%s?chapter=2" % member.id)
+        self.assertNotIn("Fictional second lesson", locked.text, "a locked chapter cannot be opened")

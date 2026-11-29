@@ -3,7 +3,7 @@
   "odoo_image": "odoo@sha256:61e3c71b0503c5f658e604c3e340bede20b97d05f726179fa006eae50a32fd23",
   "training_management": {
     "repository": "Progideo/training_management",
-    "commit": "3125a278d516f920f1641cd5f1cdce1ba1d08702"
+    "commit": "06b05010f5c022c9fa6fc6aff6206022b4c86c6a"
   },
   "autonomous_addons": {
     "training_elearning": "20.0.1.21.2",

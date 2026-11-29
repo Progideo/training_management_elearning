@@ -15,7 +15,7 @@ class ChapterCase(LessonCase):
         )
         first = self.article(course, name="Fictional first lesson", sequence=2)
         second_section = sections.create(
-            {"name": "Fictional chapter two", "channel_id": course.id, "is_category": True, "sequence": 3}
+            {"name": "2. Fictional chapter two", "channel_id": course.id, "is_category": True, "sequence": 3}
         )
         second = self.article(course, name="Fictional second lesson", sequence=4)
         self.assertEqual(first.category_id, first_section)

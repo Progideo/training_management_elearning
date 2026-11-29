@@ -7,6 +7,8 @@ when the previous ones are done. The exams of the last chapter form a final step
 open once every chapter is done.
 """
 
+import re
+
 from odoo import api, models
 from odoo.exceptions import AccessError
 
@@ -44,7 +46,9 @@ class Service(models.AbstractModel):
         for item in items:
             section = slides[item["id"]].category_id if item["id"] in slides else self.env["slide.slide"]
             if not chapters or chapters[-1]["section"] != section:
-                chapters.append({"section": section, "name": section.name or member.channel_id.name, "items": []})
+                # The guide numbers the chapters: a numbering typed in the section name is dropped.
+                name = re.sub(r"^\s*\d+\s*[.)-]\s*", "", section.name or "") or member.channel_id.name
+                chapters.append({"section": section, "name": name, "items": []})
             status = self._item_status(member, item)
             chapters[-1]["items"].append(
                 {

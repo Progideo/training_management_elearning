@@ -95,9 +95,7 @@ class Portal(http.Controller):
             company = member.channel_id.sudo().learning_company_id or request.env.company
             # The course title, without the edition named in the eLearning channel.
             title = member.channel_id.sudo().training_course_id.name or member.channel_id.name
-            # Progression follows the chapters: consulted, submitted or attempted.
-            required = [i for c in chapters for i in c["items"] if i["required"]]
-            done = len([i for i in required if i["done"]])
+
             return private(
                 request.render(
                     "training_elearning.course",
@@ -114,7 +112,8 @@ class Portal(http.Controller):
                         "courses_url": "/my/trainings" if "training.enrollment" in request.env else "/my/learning",
                         "progress": member._learning_progress(),
                         "title": title,
-                        "page_percentage": round(100 * done / len(required)) if required else 100,
+                        # Progression follows the chapters: consulted, submitted or attempted.
+                        "page_percentage": service._chapter_progress(member),
                         "done_chapters": len([c for c in chapters if c["done"] and not c["final"]]),
                         "chapter_count": len([c for c in chapters if not c["final"]]),
                         "expired": member.learning_ends_at <= fields.Datetime.now(),

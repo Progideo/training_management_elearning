@@ -64,7 +64,12 @@ class PracticalPortal(http.Controller):
                 raise ValidationError(service._file_error("file_count_limit", task))
             files = [(file.filename, file.stream.read(task.file_mib * MIB + 1)) for file in uploads]
             row = service._deposit(membership_id, slide_id, files, post.get("request_key"))
-            page = "/my/learning/%s/tasks/%s?saved=1#learning-submissions" % (row.membership_id.id, row.slide_id.id)
+            try:
+                # Back to the practical page, unless the deposit closed it (a targeted late revision).
+                service._context(membership_id, slide_id)
+                page = "/my/learning/%s/tasks/%s?saved=1#learning-submissions" % (membership_id, slide_id)
+            except AccessError:
+                page = "/my/learning-submissions/%s" % row.id
             return private(request.redirect(page))
         except (AccessError, MissingError):
             raise request.not_found() from None

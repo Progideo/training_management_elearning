@@ -370,7 +370,7 @@ class TestHumanPracticalPortal(HumanCase, HttpCase):
                 files={"files": ("fictional-revision.txt", b"PRIVATE TARGETED REVISION", "text/plain")},
             )
             self.assertEqual(response.status_code, 200)
-            self.assertIn("Votre rendu est enregistré", response.text)
+            self.assertIn("Mon rendu conservé", response.text)
             self.assertTrue(queue.late_submission_used)
             self.assertEqual(queue.submission_id.payload_id.file_ids.raw.content, b"PRIVATE TARGETED REVISION")
             self.authenticate(self.reviewer.login, self.reviewer.login)

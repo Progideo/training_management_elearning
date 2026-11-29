@@ -3,7 +3,7 @@
 import re
 from odoo import api, models
 from odoo.exceptions import AccessError, ValidationError
-from .certificate import source_values
+from .certificate import course_title, source_values
 
 
 class Service(models.AbstractModel):
@@ -61,7 +61,7 @@ class Service(models.AbstractModel):
             "registration_id": registration.id,
             "reactivation_id": document.id,
             "holder_name": document.holder_name if document else user.partner_id.name,
-            "title": document.title if document else member.channel_id.name if member else registration.path_id.name,
+            "title": document.title if document else course_title(member.channel_id) if member else registration.path_id.name,
         }
         return self.env["training.elearning.certificate.consent"]._create_preview(values)
 

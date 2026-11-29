@@ -112,6 +112,13 @@ class Portal(http.Controller):
                         "courses_url": "/my/trainings" if "training.enrollment" in request.env else "/my/learning",
                         "progress": member._learning_progress(),
                         "title": title,
+                        # Issued on consent: the holder downloads it from the course page.
+                        "certificate": request.env["training.elearning.certificate"].sudo().search(
+                            [("state", "=", "valid"), ("user_id", "=", request.env.user.id),
+                             ("membership_id", "=", member.id)],
+                            order="id desc",
+                            limit=1,
+                        ),
                         # Progression follows the chapters: consulted, submitted or attempted.
                         "page_percentage": service._chapter_progress(member),
                         "done_chapters": len([c for c in chapters if c["done"] and not c["final"]]),

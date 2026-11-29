@@ -117,12 +117,18 @@
           <aside class="d-flex flex-column gap-3">
             <section aria-labelledby="learning-certificate-title" class="o_learning_box p-3 d-flex flex-column gap-2">
               <h2 id="learning-certificate-title" class="h6 mb-0">Mon attestation</h2>
-              <p class="small mb-0">Délivrée quand tous les chapitres sont terminés et l’évaluation finale réussie.</p>
+              <t t-if="certificate">
+                <p class="small mb-0">Votre attestation est disponible.</p>
+                <a class="btn btn-primary align-self-start" t-att-href="'/my/learning-certificates/%s/file' % certificate.id">Télécharger mon attestation</a>
+              </t>
+              <t t-else="">
+              <p class="small mb-0">Délivrée quand tous les chapitres sont terminés et l’évaluation finale réussie, après votre accord sur les informations affichées.</p>
               <form method="post" action="/my/learning-certificates/prepare">
                 <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                 <input type="hidden" name="membership_id" t-att-value="member.id"/>
                 <button class="btn btn-outline-primary" type="submit" t-att-disabled="None if progress['complete'] else 'disabled'">Demander mon attestation</button>
               </form>
+              </t>
             </section>
             <p t-if="expired" class="small mb-0">Vos états et scores restent consultables dans <a t-att-href="'/my/learning/%s/history' % member.id">Mon historique pédagogique</a>.</p>
             <section t-if="contact_email" aria-labelledby="learning-help-title" class="o_learning_box p-3 d-flex flex-column gap-2">

@@ -1,5 +1,6 @@
 // Page of an autonomous course: guide, current chapter and side blocks.
 .o_learning_course {
+    // The grid is not the Bootstrap container: its clearfix pseudo-elements would become grid cells.
     .o_learning_layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; align-items: start; }
     @media (min-width: 1100px) {
         .o_learning_layout { grid-template-columns: 16rem minmax(0, 1fr) 16rem; }

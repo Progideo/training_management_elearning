@@ -1,5 +1,135 @@
 <odoo>
- <template id="practical_page" name="Private practical work"><t t-call="portal.portal_layout" additional_title.translate="Mon TP"><div class="container py-4"><a t-att-href="'/my/learning/%s' % member.id">Mon cours</a><h1 t-out="task.name"/><p>Version : <t t-out="task.version_ref"/></p><div class="my-3 text-break" style="white-space: pre-wrap" t-out="task.instructions"/><t t-if="task.criterion == 'self'"><p>Cette autoévaluation repose sur votre déclaration ; elle ne prétend pas une validation humaine.</p><form method="post" t-att-action="'/my/learning/%s/tasks/%s/declare' % (member.id,slide.id)"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button type="submit" class="btn btn-primary">Je déclare avoir terminé cette autoévaluation</button></form></t><t t-else=""><t t-if="task.criterion == 'human'"><p>Ce TP exige la validation du correcteur selon cette grille. Un rendu en attente n’est ni validé ni échoué.</p><ul><li t-foreach="task.rubric_ids" t-as="criterion"><t t-out="criterion.description"/> · <t t-if="criterion.required">Critère obligatoire</t><t t-else="">Critère complémentaire</t></li></ul><p t-if="queue and queue.state == 'pending'">Correction attendue avant le <span t-field="queue.due_at"/>. Le dernier rendu remplace le candidat en attente sans décaler l’échéance initiale.</p><p t-if="queue and queue.revision_until">Fenêtre de révision ciblée jusqu’au <span t-field="queue.revision_until"/>. Après expiration du cours, une seule nouvelle remise est autorisée pour ce TP ; les autres supports restent fermés.</p></t><p t-else="">Un dépôt recevable confirme le respect des conditions de remise ; aucune correction humaine ni qualité pédagogique n’est déduite de ce seul dépôt.</p><p>Formats : <t t-out="task.upload_extensions"/>. Au plus <t t-out="policy['files']"/> fichiers, <t t-out="policy['file_mib']"/> Mo par fichier et <t t-out="policy['total_mib']"/> Mo au total.</p><p>Les documents doivent être exploitables sans mot de passe, macro ou objet actif. Les limites de sécurité de format s’appliquent ; les fichiers ne sont jamais exécutés et aucune analyse antivirus n’est promise.</p><form method="post" enctype="multipart/form-data" t-att-action="'/my/learning/%s/tasks/%s/deposit' % (member.id,slide.id)"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="hidden" name="request_key" t-att-value="request_key"/><label for="practical_files">Fichiers du rendu</label><input id="practical_files" class="form-control mb-3" type="file" name="files" multiple="multiple" required="required" t-att-accept="accept"/><button type="submit" class="btn btn-primary">Remettre ce rendu</button></form><h2 class="mt-4">Mes rendus conservés</h2><ul><li t-foreach="submissions" t-as="row"><a t-att-href="'/my/learning-submissions/%s' % row.id"><t t-out="row.received_at"/> · Rendu enregistré</a></li></ul></t></div></t></template>
- <template id="practical_submission" name="Personal practical submission"><t t-call="portal.portal_layout" additional_title.translate="Mon rendu conservé"><div class="container py-4"><a t-att-href="'/my/learning/%s' % submission.membership_id.id">Mon cours</a><h1>Mon rendu conservé</h1><p>TP : <t t-out="submission.practical_id.name"/> · Version <t t-out="submission.practical_id.version_ref"/></p><p>Reçu le <span t-field="submission.received_at"/>. Rendu enregistré selon les conditions annoncées. La réception seule ne garantit pas sa qualité pédagogique.</p><t t-if="submission.review_id"><h2>Retour individuel publié</h2><p>Publié le <span t-field="submission.review_id.published_at"/> · <t t-if="submission.review_id.outcome == 'validated'">TP validé</t><t t-else="">TP non validé à ce stade</t></p><p class="text-break" style="white-space: pre-wrap" t-out="submission.review_id.feedback"/><ul><li t-foreach="submission.review_id.rubric_results" t-as="result"><t t-out="result['criterion']"/> · <t t-if="result['satisfied']">Satisfait</t><t t-else="">À revoir</t></li></ul></t><p t-elif="submission.practical_id.criterion == 'human'">Ce rendu reste conservé. Le dernier candidat en attente sera évalué ; un rendu non encore corrigé n’est pas un échec.</p><p t-if="revision_open"><a class="btn btn-primary" t-att-href="'/my/learning/%s/tasks/%s' % (submission.membership_id.id, submission.slide_id.id)">Ouvrir la révision ciblée de ce TP</a></p><ul><li t-foreach="submission.payload_id.file_ids" t-as="file"><a t-att-href="'/my/learning-submissions/%s/files/%s' % (submission.id,file.id)" t-out="file.name"/></li></ul><p>Vos fichiers personnels restent consultables après la fin normale d’accès, sans rouvrir les supports du cours.</p></div></t></template>
+  <template id="practical_page" name="Private practical work">
+    <t t-call="portal.portal_layout" additional_title.translate="Mon TP">
+      <div class="o_learning_course o_learning_task">
+        <div class="container py-4 d-flex flex-column gap-4">
+          <header class="d-flex flex-column gap-2">
+            <nav aria-label="Fil d’Ariane" class="small">
+              <a t-att-href="page['courses_url']">Mes formations</a> /
+              <a t-att-href="'/my/learning/%s' % member.id" t-out="page['course_title']"/>
+              <t t-if="page['chapter']"> /
+                <a t-att-href="'/my/learning/%s?chapter=%s' % (member.id, page['chapter']['key'])">
+                  <t t-if="page['chapter']['final']">Évaluation finale</t>
+                  <t t-else=""><t t-out="page['chapter']['number']"/>. <t t-out="page['chapter']['name']"/></t>
+                </a>
+              </t>
+            </nav>
+            <div class="d-flex flex-wrap gap-2">
+              <span class="o_learning_tag o_learning_tag_kind">
+                <t t-if="page['kind'] == 'human'">TP corrigé par un formateur</t>
+                <t t-elif="page['kind'] == 'deposit'">TP à déposer</t>
+                <t t-else="">Auto-évaluation</t>
+              </span>
+              <span t-attf-class="o_learning_tag o_learning_tag_#{page['state']}">
+                <t t-if="page['state'] == 'pending'">Rendu en correction</t>
+                <t t-elif="page['state'] == 'revision'">À reprendre</t>
+                <t t-elif="page['state'] == 'delivery'">Correction en cours de publication</t>
+                <t t-elif="page['state'] == 'validated'">Validé</t>
+                <t t-elif="page['state'] == 'closed'">Clôturé sans validation</t>
+                <t t-elif="page['state'] == 'received'">Rendu reçu</t>
+                <t t-elif="page['state'] == 'done'">Terminé</t>
+                <t t-else="">À faire</t>
+              </span>
+            </div>
+            <h1 class="mb-0" t-out="task.name"/>
+            <p t-if="page['duration'] or page['review_days']" class="mb-0">
+              <t t-if="page['duration']">Environ <t t-out="page['duration'][0] or page['duration'][1]"/><t t-if="page['duration'][0]"> h<t t-if="page['duration'][1]"> <t t-out="'%02d' % page['duration'][1]"/></t></t><t t-else=""> min</t></t>
+              <t t-if="page['duration'] and page['review_days']"> · </t>
+              <t t-if="page['review_days']">retour du formateur sous <t t-out="page['review_days']"/> jours ouvrés</t>
+            </p>
+          </header>
+          <div t-if="saved" class="alert alert-success mb-0" role="status">Votre rendu est enregistré.</div>
+
+          <div class="o_learning_task_layout">
+            <div class="o_learning_task_main d-flex flex-column gap-4">
+              <section aria-labelledby="task-instructions" class="d-flex flex-column gap-2">
+                <h2 id="task-instructions" class="h4 mb-0">Consigne</h2>
+                <div class="text-break" style="white-space: pre-wrap" t-out="task.instructions"/>
+              </section>
+
+              <section t-if="page['criteria']" aria-labelledby="task-criteria" class="d-flex flex-column gap-2">
+                <h2 id="task-criteria" class="h4 mb-0">Ce que le formateur vérifie</h2>
+                <ol class="o_learning_criteria list-unstyled mb-0 d-flex flex-column gap-2">
+                  <li t-foreach="page['criteria']" t-as="criterion">
+                    <strong t-out="criterion['number']"/>
+                    <span class="flex-grow-1" t-out="criterion['text']"/>
+                    <span class="small fw-bold"><t t-if="criterion['required']">Obligatoire</t><t t-else="">Bonus</t></span>
+                  </li>
+                </ol>
+              </section>
+
+              <section t-if="page['kind'] == 'self'" aria-labelledby="task-declare" class="d-flex flex-column gap-2">
+                <h2 id="task-declare" class="h4 mb-0">Autoévaluation</h2>
+                <p t-if="page['declared']" class="mb-0">Vous avez déclaré avoir terminé cette autoévaluation.</p>
+                <form t-else="" method="post" t-att-action="'/my/learning/%s/tasks/%s/declare' % (member.id, slide.id)">
+                  <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                  <button type="submit" class="btn btn-primary">Je déclare avoir terminé cette autoévaluation</button>
+                </form>
+              </section>
+
+              <section t-else="" aria-labelledby="task-deposit" class="d-flex flex-column gap-2">
+                <h2 id="task-deposit" class="h4 mb-0">Déposer <t t-if="page['submissions']">un nouveau rendu</t><t t-else="">mon rendu</t></h2>
+                <p t-if="page['revision_until']" class="mb-0">Vous pouvez déposer un rendu corrigé jusqu’au <t t-out="page['revision_until']"/>.</p>
+                <form method="post" enctype="multipart/form-data" class="d-flex flex-column gap-3" t-att-action="'/my/learning/%s/tasks/%s/deposit' % (member.id, slide.id)">
+                  <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                  <input type="hidden" name="request_key" t-att-value="request_key"/>
+                  <label for="practical_files" class="o_learning_dropzone" data-learning-dropzone="">
+                    <strong>Glissez vos fichiers ici ou cliquez pour les choisir</strong>
+                    <span class="small"><t t-out="page['extensions']"/> · <t t-out="policy['files']"/> fichiers et <t t-out="policy['file_mib']"/> Mo par fichier au maximum</span>
+                    <span class="small fw-bold" data-learning-dropzone-names="" aria-live="polite"/>
+                    <input id="practical_files" class="visually-hidden" type="file" name="files" multiple="multiple" required="required" t-att-accept="accept"/>
+                  </label>
+                  <p t-if="page['due']" class="small mb-0">Un nouveau rendu remplace celui en attente de correction ; votre délai de retour ne change pas.</p>
+                  <button type="submit" class="btn btn-primary align-self-start">Remettre mon rendu</button>
+                </form>
+                <details class="small">
+                  <summary class="fw-bold">Règles de dépôt</summary>
+                  <p class="mt-2 mb-0">Fichiers sans mot de passe, macro ni contenu actif. Vos fichiers restent consultables après la fin de votre accès.</p>
+                </details>
+              </section>
+            </div>
+
+            <aside t-if="page['kind'] != 'self'" class="d-flex flex-column gap-3">
+              <section id="learning-submissions" aria-labelledby="task-submissions" class="o_learning_box p-3 d-flex flex-column gap-3">
+                <h2 id="task-submissions" class="h5 mb-0">Mes rendus</h2>
+                <p t-if="not page['submissions']" class="small mb-0">Aucun rendu pour le moment.</p>
+                <div t-foreach="page['submissions']" t-as="row" t-attf-class="o_learning_submission o_learning_submission_#{row['status']}">
+                  <a class="fw-bold" t-att-href="'/my/learning-submissions/%s' % row['id']">Rendu <t t-out="row['number']"/> — <t t-out="row['received']"/></a>
+                  <span t-attf-class="small fw-bold o_learning_status_#{row['status']}">
+                    <t t-if="row['status'] == 'pending'">En correction · retour attendu avant le <t t-out="page['due']"/></t>
+                    <t t-elif="row['status'] == 'delivery'">Correction en cours de publication</t>
+                    <t t-elif="row['status'] == 'validated'">Validé</t>
+                    <t t-elif="row['status'] == 'revision'">À reprendre</t>
+                    <t t-elif="row['status'] == 'received'">Reçu</t>
+                    <t t-else="">Remplacé par un rendu plus récent</t>
+                  </span>
+                  <a t-foreach="row['files']" t-as="file" class="small text-break" t-att-href="'/my/learning-submissions/%s/files/%s' % (row['id'], file['id'])" t-out="file['name']"/>
+                </div>
+              </section>
+              <section t-if="page['kind'] == 'human'" aria-labelledby="task-feedback" class="o_learning_feedback p-3 d-flex flex-column gap-2">
+                <h2 id="task-feedback" class="h5 mb-0">Retour du formateur</h2>
+                <t t-if="page['review']">
+                  <p t-attf-class="mb-0 fw-bold o_learning_status_#{'validated' if page['review']['validated'] else 'revision'}">
+                    <t t-if="page['review']['validated']">TP validé</t><t t-else="">À reprendre</t>
+                    <span class="small fw-normal"> · le <t t-out="page['review']['published']"/></span>
+                  </p>
+                  <p class="small mb-0 text-break" style="white-space: pre-wrap" t-out="page['review']['feedback']"/>
+                  <ul t-if="page['review']['results']" class="list-unstyled small mb-0 d-flex flex-column gap-1">
+                    <li t-foreach="page['review']['results']" t-as="result">
+                      <strong t-if="result.get('satisfied')" class="o_learning_status_validated">Satisfait</strong>
+                      <strong t-else="" class="o_learning_status_revision">À revoir</strong>
+                      · <t t-out="result.get('criterion')"/>
+                    </li>
+                  </ul>
+                </t>
+                <p t-else="" class="small mb-0">Il apparaîtra ici avec le résultat critère par critère. Vous serez prévenu par e-mail.</p>
+              </section>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </t>
+  </template>
+ <template id="practical_submission" name="Personal practical submission"><t t-call="portal.portal_layout" additional_title.translate="Mon rendu conservé"><div class="container py-4"><a t-att-href="'/my/learning/%s' % submission.membership_id.id">Mon cours</a><h1>Mon rendu conservé</h1><p>TP : <t t-out="submission.practical_id.name"/></p><p>Reçu le <span t-field="submission.received_at"/>. Rendu enregistré selon les conditions annoncées. La réception seule ne garantit pas sa qualité pédagogique.</p><t t-if="submission.review_id"><h2>Retour individuel publié</h2><p>Publié le <span t-field="submission.review_id.published_at"/> · <t t-if="submission.review_id.outcome == 'validated'">TP validé</t><t t-else="">TP non validé à ce stade</t></p><p class="text-break" style="white-space: pre-wrap" t-out="submission.review_id.feedback"/><ul><li t-foreach="submission.review_id.rubric_results" t-as="result"><t t-out="result['criterion']"/> · <t t-if="result['satisfied']">Satisfait</t><t t-else="">À revoir</t></li></ul></t><p t-elif="submission.practical_id.criterion == 'human'">Ce rendu reste conservé. Le dernier candidat en attente sera évalué ; un rendu non encore corrigé n’est pas un échec.</p><p t-if="revision_open"><a class="btn btn-primary" t-att-href="'/my/learning/%s/tasks/%s' % (submission.membership_id.id, submission.slide_id.id)">Ouvrir la révision ciblée de ce TP</a></p><ul><li t-foreach="submission.payload_id.file_ids" t-as="file"><a t-att-href="'/my/learning-submissions/%s/files/%s' % (submission.id,file.id)" t-out="file.name"/></li></ul><p>Vos fichiers personnels restent consultables après la fin normale d’accès, sans rouvrir les supports du cours.</p></div></t></template>
  <template id="practical_error" name="Practical deposit refused"><t t-call="portal.portal_layout" additional_title.translate="Rendu non enregistré"><div class="container py-4"><h1>Rendu non enregistré</h1><p t-out="message"/><a t-att-href="back">Revenir au TP</a></div></t></template>
 </odoo>

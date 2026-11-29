@@ -16,18 +16,7 @@ class PracticalPortal(http.Controller):
     def task(self, membership_id, slide_id, **kw):
         try:
             member, slide, task = request.env["training.elearning.practical.service"]._context(membership_id, slide_id)
-            rows = (
-                request.env["training.elearning.submission"]
-                .sudo()
-                .search(
-                    [("membership_id", "=", member.id), ("slide_id", "=", slide.id)], order="received_at desc,id desc"
-                )
-            )
-            queue = (
-                request.env["training.elearning.review.queue"]
-                .sudo()
-                .search([("membership_id", "=", member.id), ("slide_id", "=", slide.id)], limit=1)
-            )
+            service = request.env["training.elearning.practical.service"]
             return private(
                 request.render(
                     "training_elearning.practical_page",
@@ -35,8 +24,8 @@ class PracticalPortal(http.Controller):
                         "member": member,
                         "slide": slide,
                         "task": task,
-                        "submissions": rows,
-                        "queue": queue,
+                        "page": service._page(member, slide, task),
+                        "saved": kw.get("saved") == "1",
                         "policy": task._policy(),
                         "request_key": str(uuid4()),
                         "accept": ",".join("." + value for value in sorted(extensions(task.upload_extensions))),
@@ -75,7 +64,8 @@ class PracticalPortal(http.Controller):
                 raise ValidationError(service._file_error("file_count_limit", task))
             files = [(file.filename, file.stream.read(task.file_mib * MIB + 1)) for file in uploads]
             row = service._deposit(membership_id, slide_id, files, post.get("request_key"))
-            return private(request.redirect("/my/learning-submissions/%s" % row.id))
+            page = "/my/learning/%s/tasks/%s?saved=1#learning-submissions" % (row.membership_id.id, row.slide_id.id)
+            return private(request.redirect(page))
         except (AccessError, MissingError):
             raise request.not_found() from None
         except (ValidationError, LockError) as error:

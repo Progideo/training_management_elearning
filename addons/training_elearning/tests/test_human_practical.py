@@ -307,6 +307,39 @@ class TestHumanPractical(HumanCase):
 
 @tagged("post_install", "-at_install")
 class TestHumanPracticalPortal(HumanCase, HttpCase):
+    def test_practical_page_shows_criteria_submissions_and_latest_feedback(self):
+        _course, slide, task, member = self.human()
+        task.with_user(self.manager).write({"estimated_hours": 2.5})
+        with self.assertRaises(ValidationError):
+            task.with_user(self.manager).write({"estimated_hours": 3, "instructions": "Changed after publication"})
+        path = f"/my/learning/{member.id}/tasks/{slide.id}"
+        self.authenticate(self.learner.login, self.learner.login)
+        page = self.url_open(path).text
+        for text in (
+            "Mes formations",
+            "TP corrigé par un formateur",
+            "Environ 2 h 30",
+            "retour du formateur sous 5 jours ouvrés",
+            "Fictional required criterion",
+            "Obligatoire",
+            "Aucun rendu pour le moment.",
+            "Il apparaîtra ici avec le résultat critère par critère.",
+        ):
+            self.assertIn(text, page)
+        self.assertNotIn("Version :", page)
+        row = self.deposit(member, slide)
+        page = self.url_open(path).text
+        self.assertIn("Rendu en correction", page)
+        self.assertIn("En correction · retour attendu avant le", page)
+        self.assertIn(f"/my/learning-submissions/{row.id}/files/{row.payload_id.file_ids.id}", page)
+        self.sent(self.publish(row.review_queue_id).delivery_notice_id)
+        page = self.url_open(path).text
+        self.assertIn("PRIVATE FICTIONAL HUMAN FEEDBACK", page)
+        self.assertIn("À revoir", page)
+        self.assertIn("À reprendre", page)
+        self.authenticate(self.other.login, self.other.login)
+        self.assertEqual(self.url_open(path).status_code, 404)
+
     def test_targeted_revision_page_and_files_do_not_reopen_pdf_or_other_learners(self):
         course, slide, _task, member = self.human(with_pdf=True)
         pdf = course.slide_ids.filtered(lambda item: item.slide_category == "document")
@@ -337,7 +370,7 @@ class TestHumanPracticalPortal(HumanCase, HttpCase):
                 files={"files": ("fictional-revision.txt", b"PRIVATE TARGETED REVISION", "text/plain")},
             )
             self.assertEqual(response.status_code, 200)
-            self.assertIn("Mon rendu conservé", response.text)
+            self.assertIn("Votre rendu est enregistré", response.text)
             self.assertTrue(queue.late_submission_used)
             self.assertEqual(queue.submission_id.payload_id.file_ids.raw.content, b"PRIVATE TARGETED REVISION")
             self.authenticate(self.reviewer.login, self.reviewer.login)

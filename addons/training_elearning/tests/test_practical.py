@@ -244,7 +244,7 @@ class TestPracticalPortal(PracticalCase, HttpCase):
             files={"files": ("fictional.txt", b"PRIVATE FICTIONAL SUBMISSION", "text/plain")},
         )
         self.assertEqual(response.status_code, 200)
-        self.assertIn("Mon rendu conservé", response.text)
+        self.assertIn("Votre rendu est enregistré", response.text)
         row = self.env["training.elearning.submission"].search([("membership_id", "=", member.id)])
         file = row.payload_id.file_ids
         self.assertEqual(len(file), 1)

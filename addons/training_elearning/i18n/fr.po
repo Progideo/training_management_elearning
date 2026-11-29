@@ -938,3 +938,8 @@ msgstr "Revoir"
 #: code:addons/training_elearning/models/chapters.py:0
 msgid "Finish the previous chapter first."
 msgstr "Terminez d'abord le chapitre précédent."
+
+#. module: training_elearning
+#: model:ir.model.fields,field_description:training_elearning.field_training_elearning_practical__estimated_hours
+msgid "Estimated duration"
+msgstr "Durée estimée"

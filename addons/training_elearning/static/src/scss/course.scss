@@ -23,3 +23,30 @@
     .o_learning_modules li.o_current { border: 2px solid var(--primary, #0d6efd); }
     .btn { border-radius: 0; }
 }
+
+// Practical page: instructions and deposit, then submissions and feedback.
+.o_learning_task {
+    .o_learning_task_layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; align-items: start; }
+    @media (min-width: 992px) { .o_learning_task_layout { grid-template-columns: minmax(0, 1fr) 20rem; } }
+    .o_learning_task_main { min-width: 0; }
+    .o_learning_tag { font-size: .75rem; font-weight: 700; padding: .15rem .6rem; background: var(--light, #f8f9fa); }
+    .o_learning_tag_kind { color: #fff; background: var(--primary, #0d6efd); }
+    .o_learning_tag_pending, .o_learning_tag_delivery { color: var(--primary, #0d6efd); background: color-mix(in srgb, var(--primary, #0d6efd) 12%, #fff); }
+    .o_learning_tag_validated, .o_learning_tag_received, .o_learning_tag_done { color: #0f5132; background: #d1e7dd; }
+    .o_learning_tag_revision { color: #664d03; background: #fff3cd; }
+    .o_learning_criteria li { display: flex; gap: .75rem; padding: .75rem 1rem; background: var(--light, #f8f9fa); }
+    .o_learning_dropzone {
+        display: flex; flex-direction: column; gap: .35rem; align-items: center; text-align: center;
+        padding: 1.75rem; border: 2px dashed var(--border-color, #adb5bd); cursor: pointer;
+        &:focus-within, &.o_dragging { border-color: var(--primary, #0d6efd); background: color-mix(in srgb, var(--primary, #0d6efd) 6%, #fff); }
+    }
+    .o_learning_submission { display: flex; flex-direction: column; gap: .2rem; padding-left: .75rem; border-left: 4px solid var(--border-color, #dee2e6); }
+    .o_learning_submission_pending, .o_learning_submission_delivery { border-left-color: var(--primary, #0d6efd); }
+    .o_learning_submission_validated, .o_learning_submission_received { border-left-color: #198754; }
+    .o_learning_submission_revision { border-left-color: #b45309; }
+    .o_learning_status_pending, .o_learning_status_delivery { color: var(--primary, #0d6efd); }
+    .o_learning_status_validated, .o_learning_status_received { color: #0f5132; }
+    .o_learning_status_revision { color: #8a4b00; }
+    .o_learning_status_replaced { color: var(--secondary, #6c757d); }
+    .o_learning_feedback { background: color-mix(in srgb, var(--primary, #0d6efd) 8%, #fff); }
+}

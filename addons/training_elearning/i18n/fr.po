@@ -932,3 +932,9 @@ msgstr "accès jusqu'au %(date)s"
 #: code:addons/training_elearning/models/my_courses.py:0
 msgid "Review course"
 msgstr "Revoir"
+
+#. module: training_elearning
+#. odoo-python
+#: code:addons/training_elearning/models/chapters.py:0
+msgid "Finish the previous chapter first."
+msgstr "Terminez d'abord le chapitre précédent."

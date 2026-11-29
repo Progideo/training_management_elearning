@@ -69,6 +69,8 @@ class Practical(models.Model):
         default="self",
     )
     instructions = fields.Text(required=True)
+    # Informative, shown to the learner: not part of the published practical contract.
+    estimated_hours = fields.Float(string="Estimated duration")
     upload_extensions = fields.Char(default=DEFAULT_EXTENSIONS)
     max_files = fields.Integer(default=5)
     file_mib = fields.Integer(default=20)
@@ -139,7 +141,7 @@ class Practical(models.Model):
         self.invalidate_recordset()
         if {"origin_id", "published_at", "state", "training_course_id"} & values.keys():
             raise AccessError(self.env._("Keep the practical identity and use its publication/version actions."))
-        if any(item.state == "published" for item in self):
+        if set(values) - {"estimated_hours"} and any(item.state == "published" for item in self):
             raise ValidationError(self.env._("Published practical definitions are immutable; create a new version."))
         return super().write(values)
 

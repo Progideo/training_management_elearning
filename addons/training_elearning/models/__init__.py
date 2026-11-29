@@ -20,3 +20,4 @@ from . import native_invitation
 from . import resource_withdrawal
 from . import my_courses
 from . import chapters
+from . import practical_page

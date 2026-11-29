@@ -14,7 +14,7 @@
     </t>
   </template>
   <template id="course" name="Private autonomous course">
-    <t t-call="website.layout" additional_title="member.channel_id.name">
+    <t t-call="website.layout" additional_title="title">
       <div id="wrap" class="o_learning_course">
         <section class="o_learning_banner">
           <div class="container py-4 d-flex flex-wrap gap-4 align-items-center">
@@ -29,7 +29,7 @@
                 <span t-else="" class="badge rounded-0 text-bg-primary">En cours</span>
                 <span t-if="path" class="badge rounded-0 text-bg-warning"><t t-out="path['name']"/> · module <t t-out="path['index']"/> sur <t t-out="path['count']"/></span>
               </div>
-              <h1 class="mb-0" t-out="member.channel_id.name"/>
+              <h1 class="mb-0" t-out="title"/>
               <p class="mb-0"><t t-out="chapter_count"/> chapitre(s) · accès jusqu’au <t t-out="access_ends_at"/></p>
               <div t-if="expired">L’accès pédagogique est terminé. Vos états et scores sont conservés.</div>
               <div t-if="resume and not expired" class="mt-1">
@@ -37,8 +37,8 @@
               </div>
             </div>
             <div class="bg-white p-3 d-flex flex-column gap-2" style="flex: 0 1 18rem">
-              <div class="d-flex justify-content-between align-items-baseline"><strong>Progression</strong><span class="fs-3 fw-bold"><t t-out="progress['percentage']"/> %</span></div>
-              <div class="progress rounded-0" role="progressbar" t-att-aria-valuenow="progress['percentage']" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" t-attf-style="width: #{progress['percentage']}%"/></div>
+              <div class="d-flex justify-content-between align-items-baseline"><strong>Progression</strong><span class="fs-3 fw-bold"><t t-out="page_percentage"/> %</span></div>
+              <div class="progress rounded-0" role="progressbar" t-att-aria-valuenow="page_percentage" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" t-attf-style="width: #{page_percentage}%"/></div>
               <p class="mb-0 small"><t t-out="done_chapters"/> chapitre(s) sur <t t-out="chapter_count"/> terminé(s)</p>
             </div>
           </div>
@@ -58,7 +58,7 @@
           </div>
         </section>
 
-        <div class="container py-4 o_learning_layout">
+        <div class="container py-4"><div class="o_learning_layout">
           <nav aria-labelledby="learning-guide-title" class="o_learning_guide o_learning_box bg-white p-3">
             <h2 id="learning-guide-title" class="h6">Guide du cours</h2>
             <t t-foreach="chapters" t-as="row">
@@ -133,7 +133,7 @@
               <a class="btn btn-outline-primary align-self-start" t-att-href="contact_url">Envoyer un message</a>
             </section>
           </aside>
-        </div>
+        </div></div>
       </div>
     </t>
   </template>

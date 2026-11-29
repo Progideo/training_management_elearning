@@ -40,8 +40,10 @@ class TrainingMyCourses(models.AbstractModel):
     def _online_rows(self):
         rows = super()._online_rows()
         now = fields.Datetime.now()
+        service = self.env["training.elearning.service"].with_context(learning_chapters={})
         for member in self._learning_memberships():
-            completion = member.completion or 0
+            # Same progression as the course page, following the chapter rules.
+            completion = service._chapter_progress(member)
             if completion >= 100:
                 label, button, kind = self.env._("Completed"), self.env._("Review course"), "done"
             elif completion:
@@ -57,7 +59,8 @@ class TrainingMyCourses(models.AbstractModel):
                     "label": label,
                     "kind": kind,
                     "ongoing": 0 < completion < 100,
-                    "name": member.channel_id.name,
+                    # The course title, without the edition named in the eLearning channel.
+                    "name": member.channel_id.sudo().training_course_id.name or member.channel_id.name,
                     "detail": " · ".join(detail),
                     "progress": completion,
                     "url": "/my/learning/%s" % member.id,

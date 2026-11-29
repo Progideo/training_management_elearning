@@ -99,6 +99,13 @@ class Service(models.AbstractModel):
         return result
 
     @api.private
+    def _chapter_progress(self, member):
+        """Share of the required items done by the chapter rules, in percent."""
+        required = [i for c in self._chapters(member) for i in c["items"] if i["required"]]
+        done = len([i for i in required if i["done"]])
+        return round(100 * done / len(required)) if required else 100
+
+    @api.private
     def _chapter_locked(self, member, slide_id):
         return any(
             chapter["locked"] for chapter in self._chapters(member) for i in chapter["items"] if i["id"] == slide_id

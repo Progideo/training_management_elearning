@@ -8,7 +8,9 @@
     }
     .o_learning_banner { background: var(--light, #f8f9fa); }
     .o_learning_box { border: 1px solid var(--border-color, #dee2e6); }
-    .o_learning_chapter { border: 2px solid var(--primary, #0d6efd); }
+    // Same frame as the other training pages: thin border, header separated by a line.
+    .o_learning_chapter { border: 1px solid var(--border-color, #dee2e6); background: var(--body-bg, #fff); }
+    .o_learning_chapter > div:first-child { border-bottom: 1px solid var(--border-color, #dee2e6); }
     .o_learning_guide a { display: flex; gap: .6rem; align-items: center; padding: .6rem .5rem; text-decoration: none; }
     .o_learning_guide a.o_current { background: color-mix(in srgb, var(--warning, #ffc107) 18%, #fff); border-left: 4px solid var(--warning, #ffc107); font-weight: 700; }
     .o_learning_guide .o_locked { display: flex; gap: .6rem; align-items: center; padding: .6rem .5rem; color: var(--secondary, #6c757d); }

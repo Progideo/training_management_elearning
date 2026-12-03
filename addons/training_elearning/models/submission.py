@@ -169,10 +169,7 @@ class PracticalService(models.AbstractModel):
         self._deposit_context(membership_id, slide_id)
         if task.criterion not in ("deposit", "human"):
             raise AccessError(self.env._("Use this practical's own completion criterion."))
-        queue = self.env["training.elearning.review.queue"].sudo().search(
-            [("membership_id", "=", member.id), ("slide_id", "=", slide.id)], limit=1
-        )
-        if queue.state == "validated":
+        if self._deposit_closed(member, slide):
             # A new deposit would send a validated practical back to review.
             raise ValidationError(self.env._("Ce TP est validé : aucun nouveau rendu n’est nécessaire."))
         received = fields.Datetime.now()
@@ -196,6 +193,19 @@ class PracticalService(models.AbstractModel):
                 self.env["slide.slide.partner"]._learning_project(member, slide.id, True)
             member._learning_sync_progress()
         return submission
+
+    @api.private
+    def _deposit_closed(self, member, slide):
+        """A validated practical takes no new deposit, unless pedagogy invalidated that validation."""
+        queue = (
+            self.env["training.elearning.review.queue"]
+            .sudo()
+            .search([("membership_id", "=", member.id), ("slide_id", "=", slide.id)], limit=1)
+        )
+        if queue.state != "validated":
+            return False
+        invalidation = self.env["training.elearning.acquisition.invalidation"].sudo()._latest(member, slide.id)
+        return not (invalidation and not invalidation.restored_at)
 
     @api.private
     def _deposit_context(self, membership_id, slide_id):

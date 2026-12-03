@@ -67,7 +67,7 @@
                 </form>
               </section>
 
-              <section t-elif="page['state'] == 'validated'" aria-labelledby="task-deposit" class="d-flex flex-column gap-2">
+              <section t-elif="page['deposit_closed']" aria-labelledby="task-deposit" class="d-flex flex-column gap-2">
                 <h2 id="task-deposit" class="h4 mb-0">TP validé</h2>
                 <p class="mb-0">Le formateur a validé votre rendu : aucun nouveau dépôt n’est nécessaire.</p>
               </section>

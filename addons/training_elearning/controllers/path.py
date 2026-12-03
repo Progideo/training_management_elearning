@@ -3,7 +3,6 @@
 from odoo import http
 from odoo.http import request
 from odoo.exceptions import AccessError, MissingError
-from odoo.tools import format_datetime
 from .portal import private
 
 
@@ -26,24 +25,9 @@ class PathPortal(http.Controller):
     )
     def path(self, registration_id, **kw):
         try:
-            data = request.env["training.elearning.path.service"]._view(registration_id)
-            tz = request.env.user.tz or "UTC"
-
-            def display(value):
-                return format_datetime(request.env, value, tz=tz) if value else ""
-
-            data["timezone"] = tz
-            data["summary"]["completed_at"] = display(data["summary"]["completed_at"])
-            for context in data["contexts"]:
-                context["start"], context["until"] = (
-                    display(context["start"]),
-                    display(context["until"]),
-                )
-                for course in context["courses"]:
-                    course["start"], course["end"] = (
-                        display(course["start"]),
-                        display(course["end"]),
-                    )
+            data = request.env["training.elearning.path.service"]._page(registration_id)
+            # « My courses » belongs to Training Management when it is installed.
+            data["courses_url"] = "/my/trainings" if "training.enrollment" in request.env else "/my/learning"
             return private(request.render("training_elearning.path_page", {"path": data}))
         except (AccessError, MissingError):
             raise request.not_found() from None

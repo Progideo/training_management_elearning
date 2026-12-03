@@ -71,5 +71,9 @@ class TrainingMyCourses(models.AbstractModel):
         return rows
 
     @api.private
+    def _path_rows(self):
+        return super()._path_rows() + self.env["training.elearning.path.service"]._rows()
+
+    @api.private
     def _online_url(self):
         return "/my/learning"

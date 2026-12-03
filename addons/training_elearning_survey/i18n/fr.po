@@ -53,3 +53,16 @@ msgstr "Requis à passer"
 #: model:ir.model.fields.selection,name:training_elearning_survey.selection__training_elearning_exam_requirement__obligation__pass
 msgid "Required to Pass"
 msgstr "Requis à réussir"
+
+#. module: training_elearning_survey
+#. odoo-python
+#: code:addons/training_elearning_survey/controllers/portal.py:0
+msgid "It is optional: it does not block your certificate."
+msgstr "Il est facultatif : il ne bloque pas votre attestation."
+
+#. module: training_elearning_survey
+#. odoo-python
+#: code:addons/training_elearning_survey/controllers/portal.py:0
+#, python-format
+msgid "Online course « %(name)s »."
+msgstr "Formation en ligne « %(name)s »."

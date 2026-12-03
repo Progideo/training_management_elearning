@@ -20,6 +20,8 @@
     .o_learning_state_done { color: #0f5132; font-weight: 700; }
     .o_learning_state_wait { color: var(--primary, #0d6efd); font-weight: 700; }
     .o_learning_state_todo { color: var(--secondary, #6c757d); font-weight: 700; }
+    // Curriculum page: the module in progress stands out, as in the course guide.
+    .o_learning_path_current { background: color-mix(in srgb, var(--warning, #ffc107) 18%, #fff); }
     .o_learning_modules { display: flex; gap: .5rem; flex-wrap: wrap; list-style: none; padding: 0; margin: 0; flex: 1 1 auto; }
     .o_learning_modules li { flex: 1 1 12rem; padding: .6rem .9rem; border: 1px solid var(--border-color, #dee2e6); }
     .o_learning_modules li.o_current { border: 2px solid var(--primary, #0d6efd); }

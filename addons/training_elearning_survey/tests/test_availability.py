@@ -101,3 +101,23 @@ class TestInterruptedPortal(AutonomousCase, HttpCase):
         self.assertNotIn("PRIVATE FINAL CORRECTION", page.text)
         self.assertNotIn("Fictional private institution decision", page.text)
         self.assertEqual(page.headers["Cache-Control"], "no-store")
+        # The shared exam page lists the interrupted attempt without a score or a failure.
+        overview = self.url_open("/my/learning/%s/exams/%s" % (member.id, slide.id))
+        self.assertEqual(overview.status_code, 200)
+        self.assertIn('id="exam-attempts"', overview.text)
+        self.assertIn(path, overview.text)
+        exam = self.env["training.elearning.exam.service"].with_user(self.learner)._overview(
+            attempt.survey_id,
+            attempt.browse(),
+            interrupted=attempt,
+            obligation="complete",
+            can_start=True,
+            start_url="/start",
+            attempt_url=lambda a: "/a/%s" % a.id,
+            back_url="/back",
+            back_label="Back",
+            place="",
+            contact_email="",
+        )
+        self.assertEqual((exam["done_count"], exam["best"], exam["kind"]), (0, None, "upcoming"))
+        self.assertTrue(exam["attempts"][0]["interrupted"])

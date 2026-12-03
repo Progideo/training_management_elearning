@@ -38,9 +38,29 @@ class Portal(http.Controller):
                     [("learning_membership_id", "=", member.id), ("survey_id", "=", row.exam_id.id)], order="id desc"
                 )
             )
+            env = request.env
+            course = member.channel_id.sudo()
+            title = course.training_course_id.name or course.name
+            place = env._("Online course « %(name)s ».", name=title)
+            if row.obligation == "optional":
+                place += " " + env._("It is optional: it does not block your certificate.")
+            exam = service._overview(
+                row.exam_id,
+                attempts.filtered(lambda a: not a.learning_interrupted_at),
+                interrupted=attempts.filtered("learning_interrupted_at"),
+                obligation=row.obligation,
+                can_start=bool(row.exam_id.active),
+                start_url="/my/learning/%s/exams/%s" % (member.id, slide_id),
+                attempt_url=lambda attempt: "/my/learning-exams/%s" % attempt.id,
+                back_url="/my/learning/%s" % member.id,
+                back_label=title,
+                place=place,
+                contact_email=course.learning_company_id.email,
+            )
             return private(
                 request.render(
-                    "training_elearning_survey.exam_start", {"member": member, "row": row, "attempts": attempts}
+                    "training_elearning_survey.exam_start",
+                    {"member": member, "row": row, "attempts": attempts, "exam": exam},
                 )
             )
         except (AccessError, MissingError):

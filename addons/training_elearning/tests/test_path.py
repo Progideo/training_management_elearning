@@ -158,6 +158,27 @@ class TestNativePaths(PathCase):
             self.path([(first, False), (second, True)])
 
 
+    def test_curriculum_page_lists_modules_in_order_with_next_step(self):
+        first, a = self.edition("Fictional first module")
+        second, _b = self.edition("Fictional second module", first)
+        third, _c = self.edition("Fictional third module", second)
+        path = self.path([(first, True), (second, True), (third, True)])
+        registration = self.activation(path).registration_id
+        service = self.env["training.elearning.path.service"].with_user(self.learner)
+        self.env["training.elearning.service"].with_user(self.learner)._declare(registration._member(first.id).id, a.id)
+        page = service._page(registration.id)
+        self.assertEqual([m["kind"] for m in page["modules"]][0], "done")
+        self.assertEqual(page["modules"][2]["kind"], "upcoming")
+        self.assertIn("2", page["modules"][2]["note"], "the third module waits for the second one")
+        self.assertEqual((page["satisfied"], page["required"]), (1, 3))
+        self.assertFalse(page["complete"])
+        rows = self.env["training.my.courses"].with_user(self.learner)._path_rows()
+        self.assertEqual([r["url"] for r in rows], [f"/my/learning-paths/{registration.id}"])
+        with self.assertRaises(AccessError):
+            self.env["training.elearning.path.service"].with_user(self.other)._page(registration.id)
+        self.assertFalse(self.env["training.my.courses"].with_user(self.other)._path_rows())
+
+
 @tagged("post_install", "-at_install")
 class TestHumanPathProgress(HumanCase):
     def test_late_human_validation_opens_next_course_with_full_duration(self):
@@ -200,7 +221,6 @@ class TestHumanPathProgress(HumanCase):
             self.assertEqual(item.access_ends_at, late + relativedelta(months=6))
             self.assertEqual(context.registration_id._summary()["percentage"], 50)
 
-
 @tagged("post_install", "-at_install")
 class TestPathPortal(PathCase, HttpCase):
     def test_personal_path_context_and_native_tokens_remain_private(self):
@@ -225,6 +245,8 @@ class TestPathPortal(PathCase, HttpCase):
         page = self.url_open(f"/my/learning-paths/{context.registration_id.id}")
         self.assertEqual(page.status_code, 200)
         self.assertIn("Fictional native curriculum", page.text)
+        self.assertIn('id="path-modules"', page.text)
+        self.assertIn('id="path-certificates"', page.text)
         self.assertIn("Mes parcours autonomes", self.url_open("/my").text)
         response = self.url_open(f"/web/content/{file.id}?access_token={token}")
         self.assertIn(response.status_code, (403, 404))

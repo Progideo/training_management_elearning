@@ -226,7 +226,6 @@ msgstr "Suspendre"
 msgid "Revoke"
 msgstr "Révoquer"
 
-
 #. module: training_elearning
 #: model:ir.model.fields,field_description:training_elearning.field_training_elearning_review_queue__slide_id
 #: model:ir.model.fields,field_description:training_elearning.field_training_elearning_reviewer_setup__slide_id
@@ -894,24 +893,28 @@ msgstr "eLearning — information privée ciblée"
 #. module: training_elearning
 #. odoo-python
 #: code:addons/training_elearning/models/my_courses.py:0
+#: code:addons/training_elearning/models/path_service.py:0
 msgid "Completed"
 msgstr "Terminé"
 
 #. module: training_elearning
 #. odoo-python
 #: code:addons/training_elearning/models/my_courses.py:0
+#: code:addons/training_elearning/models/path_service.py:0
 msgid "Ongoing"
 msgstr "En cours"
 
 #. module: training_elearning
 #. odoo-python
 #: code:addons/training_elearning/models/my_courses.py:0
+#: code:addons/training_elearning/models/path_service.py:0
 msgid "Continue"
 msgstr "Continuer"
 
 #. module: training_elearning
 #. odoo-python
 #: code:addons/training_elearning/models/my_courses.py:0
+#: code:addons/training_elearning/models/path_service.py:0
 msgid "Not started"
 msgstr "Pas commencé"
 
@@ -924,6 +927,7 @@ msgstr "Commencer"
 #. module: training_elearning
 #. odoo-python
 #: code:addons/training_elearning/models/my_courses.py:0
+#: code:addons/training_elearning/models/path_service.py:0
 msgid "access until %(date)s"
 msgstr "accès jusqu'au %(date)s"
 
@@ -943,3 +947,68 @@ msgstr "Terminez d'abord le chapitre précédent."
 #: model:ir.model.fields,field_description:training_elearning.field_training_elearning_practical__estimated_hours
 msgid "Estimated duration"
 msgstr "Durée estimée"
+
+#. module: training_elearning
+#. odoo-python
+#: code:addons/training_elearning/models/path_service.py:0
+msgid "Online course"
+msgstr "Formation en ligne"
+
+#. module: training_elearning
+#. odoo-python
+#: code:addons/training_elearning/models/path_service.py:0
+#, python-format
+msgid "chapter %(current)s of %(total)s"
+msgstr "chapitre %(current)s sur %(total)s"
+
+#. module: training_elearning
+#. odoo-python
+#: code:addons/training_elearning/models/path_service.py:0
+#, python-format
+msgid "%(count)s chapter(s)"
+msgstr "%(count)s chapitre(s)"
+
+#. module: training_elearning
+#. odoo-python
+#: code:addons/training_elearning/models/path_service.py:0
+msgid "View"
+msgstr "Voir"
+
+#. module: training_elearning
+#. odoo-python
+#: code:addons/training_elearning/models/path_service.py:0
+msgid "Upcoming"
+msgstr "À venir"
+
+#. module: training_elearning
+#. odoo-python
+#: code:addons/training_elearning/models/path_service.py:0
+msgid "Opening to be finalized by the coordination"
+msgstr "Ouverture à finaliser par la coordination"
+
+#. module: training_elearning
+#. odoo-python
+#: code:addons/training_elearning/models/path_service.py:0
+#, python-format
+msgid "Opens at the end of module %(number)s"
+msgstr "Ouvert à la fin du module %(number)s"
+
+#. module: training_elearning
+#. odoo-python
+#: code:addons/training_elearning/models/path_service.py:0
+#, python-format
+msgid "%(count)s module(s)"
+msgstr "%(count)s module(s)"
+
+#. module: training_elearning
+#. odoo-python
+#: code:addons/training_elearning/models/path_service.py:0
+#, python-format
+msgid "%(done)s of %(total)s completed"
+msgstr "%(done)s sur %(total)s terminé(s)"
+
+#. module: training_elearning
+#. odoo-python
+#: code:addons/training_elearning/models/path_service.py:0
+msgid "Open"
+msgstr "Ouvrir"

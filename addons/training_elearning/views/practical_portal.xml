@@ -67,6 +67,10 @@
                 </form>
               </section>
 
+              <section t-elif="page['state'] == 'validated'" aria-labelledby="task-deposit" class="d-flex flex-column gap-2">
+                <h2 id="task-deposit" class="h4 mb-0">TP validé</h2>
+                <p class="mb-0">Le formateur a validé votre rendu : aucun nouveau dépôt n’est nécessaire.</p>
+              </section>
               <section t-else="" aria-labelledby="task-deposit" class="d-flex flex-column gap-2">
                 <h2 id="task-deposit" class="h4 mb-0">Déposer <t t-if="page['submissions']">un nouveau rendu</t><t t-else="">mon rendu</t></h2>
                 <p t-if="page['revision_until']" class="mb-0">Vous pouvez déposer un rendu corrigé jusqu’au <t t-out="page['revision_until']"/>.</p>

@@ -169,6 +169,12 @@ class PracticalService(models.AbstractModel):
         self._deposit_context(membership_id, slide_id)
         if task.criterion not in ("deposit", "human"):
             raise AccessError(self.env._("Use this practical's own completion criterion."))
+        queue = self.env["training.elearning.review.queue"].sudo().search(
+            [("membership_id", "=", member.id), ("slide_id", "=", slide.id)], limit=1
+        )
+        if queue.state == "validated":
+            # A new deposit would send a validated practical back to review.
+            raise ValidationError(self.env._("Ce TP est validé : aucun nouveau rendu n’est nécessaire."))
         received = fields.Datetime.now()
         try:
             validated = validate_files(files, task._policy())

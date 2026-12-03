@@ -110,10 +110,11 @@ class TestHumanPractical(HumanCase):
         self.assertTrue(member.completion_date)
         self.assertEqual(self.publish(queue, outcome="validated", passed=True), review)
         acquired = member.completion_date
+        # A validated practical accepts no new deposit: it cannot go back to review.
         with patch.object(fields.Datetime, "now", return_value=fields.Datetime.now() + timedelta(hours=1)):
-            third = self.deposit(member, slide)
-            self.publish(queue, outcome="revision", passed=False)
-        self.assertNotEqual(third, second)
+            with self.assertRaises(ValidationError):
+                self.deposit(member, slide)
+        self.assertEqual(queue.submission_id, second)
         self.assertEqual(second.review_id, review)
         self.assertEqual(member.completion, 100)
         self.assertEqual(member.completion_date, acquired)

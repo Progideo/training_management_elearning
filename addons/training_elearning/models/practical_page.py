@@ -102,4 +102,5 @@ class PracticalPage(models.AbstractModel):
             if queue and queue.revision_until and queue._revision_open()
             else "",
             "declared": bool(status.get("complete")),
+            "deposit_closed": human and self._deposit_closed(member, slide),
         }

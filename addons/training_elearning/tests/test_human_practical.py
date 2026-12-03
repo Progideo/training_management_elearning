@@ -110,10 +110,11 @@ class TestHumanPractical(HumanCase):
         self.assertTrue(member.completion_date)
         self.assertEqual(self.publish(queue, outcome="validated", passed=True), review)
         acquired = member.completion_date
+        # A validated practical accepts no new deposit: it cannot go back to review.
         with patch.object(fields.Datetime, "now", return_value=fields.Datetime.now() + timedelta(hours=1)):
-            third = self.deposit(member, slide)
-            self.publish(queue, outcome="revision", passed=False)
-        self.assertNotEqual(third, second)
+            with self.assertRaises(ValidationError):
+                self.deposit(member, slide)
+        self.assertEqual(queue.submission_id, second)
         self.assertEqual(second.review_id, review)
         self.assertEqual(member.completion, 100)
         self.assertEqual(member.completion_date, acquired)
@@ -339,6 +340,19 @@ class TestHumanPracticalPortal(HumanCase, HttpCase):
         self.assertIn("À reprendre", page)
         self.authenticate(self.other.login, self.other.login)
         self.assertEqual(self.url_open(path).status_code, 404)
+
+    def test_validated_practical_hides_and_refuses_new_deposit(self):
+        _course, slide, _task, member = self.human()
+        row = self.deposit(member, slide)
+        self.publish(row.review_queue_id, outcome="validated", passed=True)
+        self.assertEqual(row.review_queue_id.state, "validated")
+        self.authenticate(self.learner.login, self.learner.login)
+        page = self.url_open(f"/my/learning/{member.id}/tasks/{slide.id}").text
+        self.assertIn("aucun nouveau dépôt n’est nécessaire", page)
+        self.assertNotIn("Remettre mon rendu", page)
+        with self.assertRaises(ValidationError):
+            self.deposit(member, slide)
+        self.assertEqual(row.review_queue_id.state, "validated")
 
     def test_targeted_revision_page_and_files_do_not_reopen_pdf_or_other_learners(self):
         course, slide, _task, member = self.human(with_pdf=True)

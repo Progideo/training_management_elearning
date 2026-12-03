@@ -5,7 +5,7 @@ from unittest.mock import patch
 from uuid import uuid4
 from dateutil.relativedelta import relativedelta
 from odoo import Command, fields
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import new_test_user, tagged
 from odoo.addons.training_elearning.tests.test_human_practical import HumanCase
 
@@ -258,7 +258,7 @@ class TestPurchaseReports(HumanCase):
             self.assertEqual(first._purchase_summary(), revised)
             self.assertFalse(second._purchase_summary()["complete"])
 
-    def test_human_invalidation_keeps_pending_candidate_and_due_date(self):
+    def test_human_invalidation_reopens_deposit_and_new_validation_restores(self):
         course, slide, _task, member = self.human()
         seat = self.buy(course)
         service = self.env["training.elearning.practical.service"].with_user(self.learner)
@@ -266,18 +266,19 @@ class TestPurchaseReports(HumanCase):
         review = self.publish(original.review_queue_id, outcome="validated", passed=True)
         self.sent(review.delivery_notice_id)
         self.assertTrue(seat._purchase_summary()["complete"])
-        candidate = service._deposit(member.id, slide.id, [("next.txt", b"Fictional pending candidate")], str(uuid4()))
-        queue = candidate.review_queue_id
-        clock = queue.read(["first_received_at", "due_at", "submission_id", "state"])
+        # A validated practical takes no new deposit.
+        with self.assertRaises(ValidationError):
+            service._deposit(member.id, slide.id, [("next.txt", b"Fictional refused")], str(uuid4()))
         event = (
             self.env["training.elearning.acquisition.invalidation"]
             .with_user(self.pedagogy)
             ._invalidate(member, slide.id, "Fictional human validation decision", str(uuid4()))
         )
-        self.assertEqual(queue.read(["first_received_at", "due_at", "submission_id", "state"]), clock)
         self.assertFalse(seat._purchase_summary()["complete"])
         self.assertEqual(member.completion, 0)
-        new_review = self.publish(queue, outcome="validated", passed=True)
+        # Once pedagogy invalidated the validation, the learner can deposit again.
+        candidate = service._deposit(member.id, slide.id, [("next.txt", b"Fictional new candidate")], str(uuid4()))
+        new_review = self.publish(candidate.review_queue_id, outcome="validated", passed=True)
         self.sent(new_review.delivery_notice_id)
         self.assertTrue(seat._purchase_summary()["complete"])
         self.assertTrue(event.restored_at)

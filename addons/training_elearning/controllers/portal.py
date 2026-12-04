@@ -51,6 +51,9 @@ def article_content(slide, membership_id):
 class Portal(http.Controller):
     @http.route("/my/learning", type="http", auth="user", website=True, methods=["GET"])
     def workspace(self, **kw):
+        if "training.enrollment" in request.env:
+            # With Training Management, « My courses » lists the online courses too.
+            return request.redirect("/my/trainings#courses_online", code=303)
         candidates = (
             request.env["slide.channel.partner"]
             .sudo()

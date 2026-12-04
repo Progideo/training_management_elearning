@@ -9,6 +9,9 @@ from .portal import private
 class PathPortal(http.Controller):
     @http.route("/my/learning-paths", type="http", auth="user", website=True, methods=["GET"])
     def paths(self, **kw):
+        if "training.enrollment" in request.env:
+            # With Training Management, « My courses » lists every path.
+            return request.redirect("/my/trainings#courses_paths", code=303)
         return private(
             request.render(
                 "training_elearning.path_workspace",

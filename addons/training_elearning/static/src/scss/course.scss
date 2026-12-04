@@ -91,3 +91,12 @@
     .o_learning_status_replaced { color: var(--secondary, #6c757d); }
     .o_learning_feedback { background: color-mix(in srgb, var(--primary, #0d6efd) 8%, #fff); }
 }
+
+// Less frequent personal pages (certificates, history, submission, purchase).
+.o_learning_simple {
+    .o_learning_box > h2 { padding-bottom: .6rem; margin-bottom: .9rem; border-bottom: 1px solid var(--border-color, #dee2e6); }
+    .o_learning_box_main { border: 2px solid var(--dark, #212529); }
+    .o_learning_meter { height: .6rem; background: var(--light, #e9ecef); > div { height: 100%; background: var(--dark, #212529); } }
+    .o_learning_rows > li + li { border-top: 1px solid var(--border-color, #dee2e6); }
+    .o_learning_quote { padding: .65rem .9rem; border-left: 4px solid var(--border-color, #dee2e6); background: var(--light, #f8f9fa); }
+}

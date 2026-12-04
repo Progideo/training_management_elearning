@@ -38,6 +38,7 @@
               <t t-if="page['review_days']">retour du formateur sous <t t-out="page['review_days']"/> jours ouvrés</t>
             </p>
           </header>
+          <div t-if="error" id="learning-deposit-error" class="alert alert-danger mb-0" role="alert" tabindex="-1" autofocus="autofocus"><strong>Rendu non enregistré.</strong> <t t-out="error"/></div>
           <div t-if="saved" class="alert alert-success mb-0" role="status">Votre rendu est enregistré.</div>
 
           <div class="o_learning_task_layout">
@@ -134,6 +135,46 @@
       </div>
     </t>
   </template>
- <template id="practical_submission" name="Personal practical submission"><t t-call="portal.portal_layout" additional_title.translate="Mon rendu conservé"><div class="container py-4"><a t-att-href="'/my/learning/%s' % submission.membership_id.id">Mon cours</a><h1>Mon rendu conservé</h1><p>TP : <t t-out="submission.practical_id.name"/></p><p>Reçu le <span t-field="submission.received_at"/>. Rendu enregistré selon les conditions annoncées. La réception seule ne garantit pas sa qualité pédagogique.</p><t t-if="submission.review_id"><h2>Retour individuel publié</h2><p>Publié le <span t-field="submission.review_id.published_at"/> · <t t-if="submission.review_id.outcome == 'validated'">TP validé</t><t t-else="">TP non validé à ce stade</t></p><p class="text-break" style="white-space: pre-wrap" t-out="submission.review_id.feedback"/><ul><li t-foreach="submission.review_id.rubric_results" t-as="result"><t t-out="result['criterion']"/> · <t t-if="result['satisfied']">Satisfait</t><t t-else="">À revoir</t></li></ul></t><p t-elif="submission.practical_id.criterion == 'human'">Ce rendu reste conservé. Le dernier candidat en attente sera évalué ; un rendu non encore corrigé n’est pas un échec.</p><p t-if="revision_open"><a class="btn btn-primary" t-att-href="'/my/learning/%s/tasks/%s' % (submission.membership_id.id, submission.slide_id.id)">Ouvrir la révision ciblée de ce TP</a></p><ul><li t-foreach="submission.payload_id.file_ids" t-as="file"><a t-att-href="'/my/learning-submissions/%s/files/%s' % (submission.id,file.id)" t-out="file.name"/></li></ul><p>Vos fichiers personnels restent consultables après la fin normale d’accès, sans rouvrir les supports du cours.</p></div></t></template>
- <template id="practical_error" name="Practical deposit refused"><t t-call="portal.portal_layout" additional_title.translate="Rendu non enregistré"><div class="container py-4"><h1>Rendu non enregistré</h1><p t-out="message"/><a t-att-href="back">Revenir au TP</a></div></t></template>
+ <template id="practical_submission" name="Personal practical submission"><t t-call="website.layout" additional_title.translate="Mon rendu conservé"><t t-set="courses_url" t-value="'/my/trainings' if 'training.enrollment' in request.env else '/my/learning'"/><t t-set="review" t-value="submission.review_id"/>
+  <div id="wrap" class="o_learning_course o_learning_simple">
+    <section class="o_learning_banner"><div class="container py-4 d-flex flex-column gap-2">
+      <nav aria-label="Fil d’Ariane" class="small o_not_editable"><a t-att-href="courses_url">Mes formations</a> / <a t-att-href="'/my/learning/%s' % submission.membership_id.id" t-out="submission.membership_id.channel_id.name"/> / Mon rendu</nav>
+      <div t-if="review"><span t-if="review.outcome == 'validated'" class="o_learning_tag o_learning_tag_done">TP validé</span><span t-else="" class="o_learning_tag o_learning_tag_revision">TP non validé à ce stade</span></div>
+      <h1 class="mb-0">Mon rendu conservé</h1>
+      <p class="mb-0">TP : <t t-out="submission.practical_id.name"/> · reçu le <span t-field="submission.received_at" t-options="{'widget': 'datetime', 'format': 'd MMM y, HH:mm'}"/></p>
+    </div></section>
+    <div class="container py-4"><div class="row g-4">
+      <div class="col-lg-8 d-flex flex-column gap-4">
+        <section t-if="review" class="o_learning_box o_learning_box_main p-3 d-flex flex-column gap-2" aria-labelledby="submission-review">
+          <h2 id="submission-review" class="h4">Retour individuel</h2>
+          <p class="mb-0 text-break" style="white-space: pre-wrap" t-out="review.feedback"/>
+          <p class="small mb-0">Publié le <span t-field="review.published_at" t-options="{'widget': 'datetime', 'format': 'd MMM y, HH:mm'}"/></p>
+          <div t-if="review.rubric_results" class="d-flex flex-wrap gap-2">
+            <t t-foreach="review.rubric_results" t-as="result"><span t-attf-class="o_learning_tag #{'o_learning_tag_done' if result['satisfied'] else 'o_learning_tag_revision'}"><t t-out="result['criterion']"/> · <t t-if="result['satisfied']">satisfait</t><t t-else="">à revoir</t></span></t>
+          </div>
+        </section>
+        <p t-elif="submission.practical_id.criterion == 'human'" class="o_learning_box p-3 mb-0">Ce rendu reste conservé. Le dernier candidat en attente sera évalué ; un rendu non encore corrigé n’est pas un échec.</p>
+        <section class="o_learning_box p-3" aria-labelledby="submission-files">
+          <h2 id="submission-files" class="h4">Mes fichiers</h2>
+          <ul class="list-unstyled mb-0 o_learning_rows">
+            <li t-foreach="submission.payload_id.file_ids" t-as="file" class="d-flex flex-wrap justify-content-between gap-2 py-2"><span class="text-break" t-out="file.name"/><a t-att-href="'/my/learning-submissions/%s/files/%s' % (submission.id,file.id)" t-attf-aria-label="Télécharger #{file.name}">Télécharger</a></li>
+          </ul>
+        </section>
+      </div>
+      <aside class="col-lg-4 d-flex flex-column gap-4">
+        <a t-if="revision_open" class="btn btn-primary align-self-start" t-att-href="'/my/learning/%s/tasks/%s' % (submission.membership_id.id, submission.slide_id.id)">Ouvrir la révision ciblée de ce TP</a>
+        <section class="o_learning_box p-3" aria-labelledby="submission-good"><h2 id="submission-good" class="h5">Bon à savoir</h2><p class="small mb-0">Rendu enregistré selon les conditions annoncées ; la réception seule ne garantit pas sa qualité pédagogique. Vos fichiers personnels restent consultables après la fin normale d’accès, sans rouvrir les supports du cours.</p></section>
+        <a class="btn btn-outline-primary align-self-start" t-att-href="'/my/learning/%s/tasks/%s' % (submission.membership_id.id, submission.slide_id.id)">Retour au TP</a>
+      </aside>
+    </div></div>
+  </div>
+</t></template>
+ <template id="practical_error" name="Practical deposit refused"><t t-call="website.layout" additional_title.translate="Rendu non enregistré">
+  <div id="wrap" class="o_learning_course o_learning_simple"><div class="container py-5 d-flex flex-column gap-3" style="max-width: 48rem">
+    <div><span class="o_learning_tag o_learning_tag_revision">Rendu non enregistré</span></div>
+    <h1 class="mb-0">Votre rendu n’a pas été enregistré</h1>
+    <p class="o_learning_box p-3 mb-0" role="alert" t-out="message"/>
+    <a class="btn btn-primary align-self-start" t-att-href="back">Revenir au TP</a>
+  </div></div>
+</t></template>
 </odoo>

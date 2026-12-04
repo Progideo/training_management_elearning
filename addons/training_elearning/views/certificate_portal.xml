@@ -1,5 +1,91 @@
 <odoo>
- <template id="certificates" name="Personal issued learning certificates"><t t-call="portal.portal_layout" additional_title.translate="Mes attestations eLearning"><div class="container py-4"><h1>Mes attestations eLearning</h1><a href="/my/learning">Mes cours autonomes</a><p t-if="not documents">Aucune attestation délivrée. Vous pouvez préparer une demande depuis votre cours ou votre parcours.</p><article t-foreach="documents" t-as="document" class="card my-3"><div class="card-body"><h2 class="h4" t-out="document['title']"/><p><span t-out="document['holder_name']"/> · <span t-out="document['reference']"/></p><p>Délivrée le <span t-out="document['issued_at']"/> · fuseau : <span t-out="timezone"/>.</p><p>Statut : <strong t-if="document['state'] == 'valid'">Valide</strong><strong t-elif="document['state'] == 'withdrawn'">Retirée</strong><strong t-else="">Remplacée</strong></p><p><a t-att-href="'/my/learning-certificates/%s/file' % document['id']">Télécharger le PDF émis</a></p><p>Empreinte SHA-256 : <span class="text-break" t-out="document['sha256']"/></p><div t-if="document['public_enabled']"><p>Votre lien montre uniquement le nom, l’intitulé et le statut actuel : <a t-att-href="document['url']" rel="noreferrer" t-out="document['url']"/></p><form method="post" t-att-action="'/my/learning-certificates/%s/disable' % document['id']"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="btn btn-outline-secondary" type="submit">Désactiver la vérification publique</button></form></div><div t-else=""><p>Vérification publique indisponible. Le PDF et son statut de validité sont conservés.</p><form t-if="document['state'] == 'valid'" method="post" action="/my/learning-certificates/prepare"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="hidden" name="reactivation_id" t-att-value="document['id']"/><button class="btn btn-outline-secondary" type="submit">Prévisualiser une nouvelle acceptation de publication</button></form></div></div></article><section t-if="consents" class="mt-4"><h2 class="h4">Mes demandes et décisions</h2><ul><li t-foreach="consents" t-as="consent"><a t-att-href="'/my/learning-certificates/consent/%s' % consent['id']" t-out="consent['title']"/> · <span t-if="consent['state'] == 'accepted'">Acceptation enregistrée</span><span t-elif="consent['state'] == 'refused'">Refus enregistré</span><span t-else="">Prévisualisation en attente de décision</span></li></ul></section><p>Votre entreprise ne reçoit pas automatiquement votre PDF ou votre lien. Les copies déjà téléchargées ne peuvent pas être rappelées.</p></div></t></template>
- <template id="certificate_consent" name="Explicit certificate preview"><t t-call="portal.portal_layout" additional_title.translate="Prévisualisation de l’attestation"><div class="container py-4"><a href="/my/learning-certificates">Mes attestations</a><h1>Prévisualisation de l’attestation</h1><dl><dt>Nom du titulaire</dt><dd t-out="preview['holder_name']"/><dt>Intitulé</dt><dd t-out="preview['title']"/></dl><p>En acceptant, vous autorisez l’enregistrement de l’attestation et la vérification publique par un lien ou QR code non prévisible. Toute personne possédant ce lien pourra consulter ce nom, cet intitulé et le statut du document. Le PDF complet, vos coordonnées, scores, réponses et rendus ne seront pas publiés.</p><p>Le refus ne bloque pas votre achèvement pédagogique. Vous pourrez accepter ultérieurement une nouvelle prévisualisation. Vous pourrez désactiver la vérification publique depuis votre historique personnel.</p><p t-if="not preview['reactivation']">La coordination pourra délivrer le document après satisfaction des obligations applicables. L’attestation ne prouve ni présence, ni temps effectivement passé, ni certification officielle.</p><form t-if="preview['state'] == 'draft'" method="post" t-att-action="'/my/learning-certificates/consent/%s/decide' % preview['id']"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button type="submit" name="decision" value="accept" class="btn btn-primary">J’accepte l’enregistrement et la vérification publique de cette attestation</button><button type="submit" name="decision" value="refuse" class="btn btn-outline-secondary ms-2">Je refuse</button></form><p t-elif="preview['state'] == 'accepted'">Votre acceptation explicite est enregistrée.</p><p t-else="">Votre refus est enregistré. Votre progression pédagogique est conservée.</p></div></t></template>
+ <template id="certificates" name="Personal issued learning certificates"><t t-call="website.layout" additional_title.translate="Mes attestations eLearning"><t t-set="courses_url" t-value="'/my/trainings' if 'training.enrollment' in request.env else '/my/learning'"/>
+  <div id="wrap" class="o_learning_course o_learning_simple">
+    <section class="o_learning_banner"><div class="container py-4 d-flex flex-column gap-2">
+      <nav aria-label="Fil d’Ariane" class="small o_not_editable"><a t-att-href="courses_url">Mes formations</a> / Mes attestations</nav>
+      <h1 class="mb-0">Mes attestations</h1>
+      <p class="mb-0">Attestations délivrées pour vos cours en ligne · fuseau <t t-out="timezone"/>.</p>
+    </div></section>
+    <div class="container py-4"><div class="row g-4">
+      <div class="col-lg-8 d-flex flex-column gap-4">
+        <p t-if="not documents" class="o_learning_box p-3 mb-0">Aucune attestation délivrée. Vous pouvez préparer une demande depuis votre cours ou votre parcours.</p>
+        <article t-foreach="documents" t-as="document" t-attf-class="o_learning_box p-3 d-flex flex-column gap-2 #{'o_learning_box_main' if document['state'] == 'valid' else ''}">
+          <h2 class="h4" t-out="document['title']"/>
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <span t-if="document['state'] == 'valid'" class="o_learning_tag o_learning_tag_done">Valide</span>
+            <span t-elif="document['state'] == 'withdrawn'" class="o_learning_tag o_learning_tag_revision">Retirée</span>
+            <span t-else="" class="o_learning_tag">Remplacée</span>
+            <span class="small"><t t-out="document['holder_name']"/> · <t t-out="document['reference']"/> · délivrée le <t t-out="document['issued_at']"/></span>
+          </div>
+          <a class="btn btn-primary align-self-start" t-att-href="'/my/learning-certificates/%s/file' % document['id']">Télécharger le PDF émis</a>
+          <div t-if="document['public_enabled']" class="d-flex flex-column gap-2">
+            <p class="small mb-0">Vérification publique <strong>active</strong> : votre lien montre uniquement le nom, l’intitulé et le statut actuel. <a t-att-href="document['url']" rel="noreferrer" class="text-break" t-out="document['url']"/></p>
+            <form method="post" t-att-action="'/my/learning-certificates/%s/disable' % document['id']"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="btn btn-outline-primary" type="submit">Désactiver la vérification publique</button></form>
+          </div>
+          <div t-else="" class="d-flex flex-column gap-2">
+            <p class="small mb-0">Vérification publique indisponible. Le PDF et son statut de validité sont conservés.</p>
+            <form t-if="document['state'] == 'valid'" method="post" action="/my/learning-certificates/prepare"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="hidden" name="reactivation_id" t-att-value="document['id']"/><button class="btn btn-outline-primary" type="submit">Prévisualiser une nouvelle acceptation de publication</button></form>
+          </div>
+          <p class="small mb-0 text-break">Empreinte SHA-256 : <t t-out="document['sha256']"/></p>
+        </article>
+        <section t-if="consents" class="o_learning_box p-3" aria-labelledby="certificates-decisions">
+          <h2 id="certificates-decisions" class="h4">Mes demandes et décisions</h2>
+          <ul class="list-unstyled mb-0 o_learning_rows">
+            <li t-foreach="consents" t-as="consent" class="d-flex flex-wrap align-items-center gap-3 py-2">
+              <span t-if="consent['state'] == 'accepted'" class="o_learning_tag o_learning_tag_done">Acceptation enregistrée</span>
+              <span t-elif="consent['state'] == 'refused'" class="o_learning_tag">Refus enregistré</span>
+              <span t-else="" class="o_learning_tag o_learning_tag_revision">En attente de décision</span>
+              <a class="flex-grow-1" t-att-href="'/my/learning-certificates/consent/%s' % consent['id']" t-out="consent['title']"/>
+            </li>
+          </ul>
+        </section>
+      </div>
+      <aside class="col-lg-4 d-flex flex-column gap-4">
+        <section class="o_learning_box p-3" aria-labelledby="certificates-good"><h2 id="certificates-good" class="h5">Bon à savoir</h2><p class="small mb-0">Votre entreprise ne reçoit pas automatiquement votre PDF ou votre lien. Les copies déjà téléchargées ne peuvent pas être rappelées.</p></section>
+        <a t-att-href="courses_url" class="btn btn-outline-primary align-self-start">Retour à mes formations</a>
+      </aside>
+    </div></div>
+  </div>
+</t></template>
+ <template id="certificate_consent" name="Explicit certificate preview"><t t-call="website.layout" additional_title.translate="Prévisualisation de l’attestation"><t t-set="courses_url" t-value="'/my/trainings' if 'training.enrollment' in request.env else '/my/learning'"/>
+  <div id="wrap" class="o_learning_course o_learning_simple">
+    <section class="o_learning_banner"><div class="container py-4 d-flex flex-column gap-2">
+      <nav aria-label="Fil d’Ariane" class="small o_not_editable"><a t-att-href="courses_url">Mes formations</a> / <a href="/my/learning-certificates">Mes attestations</a> / Prévisualisation</nav>
+      <div>
+        <span t-if="preview['state'] == 'draft'" class="o_learning_tag o_learning_tag_revision">En attente de votre décision</span>
+        <span t-elif="preview['state'] == 'accepted'" class="o_learning_tag o_learning_tag_done">Acceptation enregistrée</span>
+        <span t-else="" class="o_learning_tag">Refus enregistré</span>
+      </div>
+      <h1 class="mb-0">Prévisualisation de l’attestation</h1>
+      <p class="mb-0">Vérifiez ces informations avant d’accepter l’enregistrement et la vérification publique.</p>
+    </div></section>
+    <div class="container py-4"><div class="row g-4">
+      <div class="col-lg-8 d-flex flex-column gap-4">
+        <section class="o_learning_box o_learning_box_main p-3" aria-labelledby="consent-preview">
+          <h2 id="consent-preview" class="h4">Ce qui sera enregistré</h2>
+          <dl class="row mb-0"><dt class="col-sm-4">Nom du titulaire</dt><dd class="col-sm-8" t-out="preview['holder_name']"/><dt class="col-sm-4">Intitulé</dt><dd class="col-sm-8 mb-0" t-out="preview['title']"/></dl>
+        </section>
+        <div class="row g-3">
+          <div class="col-md-6"><section class="o_learning_box p-3 h-100" aria-labelledby="consent-visible"><h2 id="consent-visible" class="h5">Visible par lien ou QR code</h2><p class="small mb-0">Toute personne possédant ce lien non prévisible pourra consulter ce nom, cet intitulé et le statut du document.</p></section></div>
+          <div class="col-md-6"><section class="o_learning_box p-3 h-100" aria-labelledby="consent-never"><h2 id="consent-never" class="h5">Jamais publié</h2><p class="small mb-0">Le PDF complet, vos coordonnées, scores, réponses et rendus.</p></section></div>
+        </div>
+        <form t-if="preview['state'] == 'draft'" method="post" t-att-action="'/my/learning-certificates/consent/%s/decide' % preview['id']" class="d-flex flex-wrap gap-2">
+          <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+          <button type="submit" name="decision" value="accept" class="btn btn-primary">J’accepte l’enregistrement et la vérification publique de cette attestation</button>
+          <button type="submit" name="decision" value="refuse" class="btn btn-outline-primary">Je refuse</button>
+        </form>
+        <p t-elif="preview['state'] == 'accepted'" class="mb-0">Votre acceptation explicite est enregistrée.</p>
+        <p t-else="" class="mb-0">Votre refus est enregistré. Votre progression pédagogique est conservée.</p>
+      </div>
+      <aside class="col-lg-4 d-flex flex-column gap-4">
+        <section class="o_learning_box p-3" aria-labelledby="consent-good"><h2 id="consent-good" class="h5">Bon à savoir</h2>
+          <p class="small">Le refus ne bloque pas votre achèvement pédagogique. Vous pourrez accepter ultérieurement une nouvelle prévisualisation, et désactiver la vérification publique depuis vos attestations.</p>
+          <p t-if="not preview['reactivation']" class="small mb-0">La coordination pourra délivrer le document après satisfaction des obligations applicables. L’attestation ne prouve ni présence, ni temps effectivement passé, ni certification officielle.</p>
+        </section>
+        <a href="/my/learning-certificates" class="btn btn-outline-primary align-self-start">Retour à mes attestations</a>
+      </aside>
+    </div></div>
+  </div>
+</t></template>
  <template id="certificate_verification" name="Minimal public learning certificate verification"><html><head><meta charset="utf-8"/><meta name="robots" content="noindex,nofollow,noarchive"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Vérification d’attestation</title><style>body {font-family: sans-serif; color: #23354b; margin: 2rem auto; padding: 1rem; max-width: 42rem; line-height: 1.6;} h1 {font-size: 1.7rem;} dd {margin-left: 0; margin-bottom: 1rem; overflow-wrap: anywhere;} dt {font-weight: bold;}</style></head><body><h1>Vérification d’attestation</h1><t t-if="verification"><dl><dt>Titulaire</dt><dd t-out="verification['holder_name']"/><dt>Formation ou parcours</dt><dd t-out="verification['title']"/><dt>Statut actuel</dt><dd><span t-if="verification['state'] == 'valid'">Valide</span><span t-elif="verification['state'] == 'withdrawn'">Retirée</span><span t-else="">Remplacée</span></dd></dl></t><p t-else="">Vérification indisponible</p></body></html></template>
 </odoo>

@@ -6,3 +6,4 @@ from . import purchase_report, report_boundary
 from . import reminder
 from . import invitation
 from . import public_catalogue
+from . import my_courses

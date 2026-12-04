@@ -26,6 +26,8 @@ class PracticalPortal(http.Controller):
                         "task": task,
                         "page": service._page(member, slide, task),
                         "saved": kw.get("saved") == "1",
+                        # A refused deposit is shown on the practical page itself.
+                        "error": kw.get("error") or False,
                         "policy": task._policy(),
                         "request_key": str(uuid4()),
                         "accept": ",".join("." + value for value in sorted(extensions(task.upload_extensions))),
@@ -74,13 +76,15 @@ class PracticalPortal(http.Controller):
         except (AccessError, MissingError):
             raise request.not_found() from None
         except (ValidationError, LockError) as error:
-            return private(
-                request.render(
+            try:
+                response = self.task(membership_id, slide_id, error=str(error))
+            except Exception:  # noqa: BLE001 - the practical page is closed: plain message
+                response = request.render(
                     "training_elearning.practical_error",
                     {"message": str(error), "back": "/my/learning/%s/tasks/%s" % (membership_id, slide_id)},
-                    status=400,
                 )
-            )
+            response.status_code = 400
+            return private(response)
 
     @http.route("/my/learning-submissions/<int:submission_id>", type="http", auth="user", website=True, methods=["GET"])
     def submission(self, submission_id, **kw):

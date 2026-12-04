@@ -271,5 +271,41 @@
       </div>
     </t>
   </template>
-  <template id="learning_history" name="Private retained learning history"><t t-call="portal.portal_layout" additional_title.translate="Mon historique pédagogique"><div class="container py-4"><a t-att-href="'/my/learning/%s' % history['id']">Mon cours</a><h1>Mon historique pédagogique</h1><h2 class="h4" t-out="history['title']"/><p>Fuseau horaire : <t t-out="timezone"/>. Cet historique ne rouvre ni supports, ni questions, ni corrigés d’examens après expiration.</p><article t-foreach="history['rows']" t-as="row" class="card my-3"><div class="card-body"><h3 class="h5" t-out="row['title']"/><p><span t-if="row['complete']">Critère acquis</span><span t-else="">Critère non acquis</span><span t-if="row['acquired_at']"> · <t t-out="row['acquired_at']"/></span></p><p t-if="row['invalidated_at']">Invalidation de l’acquis : <t t-out="row['invalidated_at']"/><span t-if="row['restored_at']"> · Nouvel acquis : <t t-out="row['restored_at']"/></span></p><ul><li t-foreach="row['entries']" t-as="entry"><a t-if="entry['url']" t-att-href="entry['url']" t-out="entry['label']"/><span t-else="" t-out="entry['label']"/><span t-if="entry['date']"> · <t t-out="entry['date']"/></span><ul t-if="entry['themes']"><li t-foreach="entry['themes']" t-as="theme"><t t-out="theme['name']"/> : <t t-out="theme['points']"/> / <t t-out="theme['maximum']"/></li></ul></li></ul></div></article></div></t></template>
+  <template id="learning_history" name="Private retained learning history"><t t-call="website.layout" additional_title.translate="Mon historique pédagogique">
+    <div id="wrap" class="o_learning_course o_learning_simple">
+      <section class="o_learning_banner"><div class="container py-4 d-flex flex-column gap-2">
+        <nav aria-label="Fil d’Ariane" class="small o_not_editable"><a t-att-href="courses_url">Mes formations</a> / <a t-att-href="'/my/learning/%s' % history['id']" t-out="history['title']"/> / Historique</nav>
+        <h1 class="mb-0">Mon historique pédagogique</h1>
+        <p class="mb-0"><t t-out="history['title']"/> · fuseau <t t-out="timezone"/></p>
+      </div></section>
+      <div class="container py-4"><div class="row g-4">
+        <div class="col-lg-8">
+          <section class="o_learning_box p-3" aria-labelledby="history-activities">
+            <h2 id="history-activities" class="h4">Activités</h2>
+            <ul class="list-unstyled mb-0 o_learning_rows">
+              <li t-foreach="history['rows']" t-as="row" class="d-flex flex-column gap-1 py-2">
+                <div class="d-flex flex-wrap justify-content-between gap-2">
+                  <strong t-out="row['title']"/>
+                  <span t-if="row['complete'] and row['restored_at']" class="o_learning_tag o_learning_tag_kind">Acquis rétabli</span>
+                  <span t-elif="row['complete']" class="o_learning_tag o_learning_tag_done">Acquis</span>
+                  <span t-else="" class="o_learning_tag o_learning_tag_revision">Non acquis</span>
+                </div>
+                <span class="small"><t t-if="row['acquired_at']">Acquis le <t t-out="row['acquired_at']"/></t><t t-if="row['invalidated_at']"> · invalidé le <t t-out="row['invalidated_at']"/></t><t t-if="row['restored_at']"> · nouvel acquis le <t t-out="row['restored_at']"/></t></span>
+                <ul t-if="row['entries']" class="list-unstyled mb-0 small">
+                  <li t-foreach="row['entries']" t-as="entry" class="py-1">
+                    <a t-if="entry['url']" t-att-href="entry['url']" t-out="entry['label']"/><span t-else="" t-out="entry['label']"/><t t-if="entry['date']"> · <t t-out="entry['date']"/></t>
+                    <t t-if="entry['themes']"> · <t t-foreach="entry['themes']" t-as="theme"><t t-out="theme['name']"/> <t t-out="theme['points']"/> / <t t-out="theme['maximum']"/><t t-if="not theme_last">, </t></t></t>
+                  </li>
+                </ul>
+              </li>
+            </ul>
+          </section>
+        </div>
+        <aside class="col-lg-4 d-flex flex-column gap-4">
+          <section class="o_learning_box p-3" aria-labelledby="history-good"><h2 id="history-good" class="h5">Bon à savoir</h2><p class="small mb-0">Cet historique reste consultable après la fin de votre accès. Il ne rouvre ni supports, ni questions, ni corrigés d’examens après expiration.</p></section>
+          <a t-att-href="'/my/learning/%s' % history['id']" class="btn btn-outline-primary align-self-start">Retour au cours</a>
+        </aside>
+      </div></div>
+    </div>
+  </t></template>
 </odoo>

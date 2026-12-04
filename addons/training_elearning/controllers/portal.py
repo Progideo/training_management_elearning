@@ -8,7 +8,7 @@ from odoo import http, fields
 from odoo.exceptions import AccessError, MissingError
 from odoo.http import request
 from odoo.http.stream import content_disposition
-from odoo.tools import html_sanitize, format_datetime
+from odoo.tools import html_sanitize, format_datetime, is_html_empty
 
 
 def private(response):
@@ -172,6 +172,87 @@ class Portal(http.Controller):
         except (AccessError, MissingError):
             raise request.not_found() from None
 
+    @staticmethod
+    def _duration(hours):
+        """Reading or viewing time of a lesson, as people say it."""
+        minutes = round((hours or 0) * 60)
+        if minutes <= 0:
+            return False
+        if minutes < 60:
+            return "%s min" % minutes
+        return "%s h %02d" % (minutes // 60, minutes % 60) if minutes % 60 else "%s h" % (minutes // 60)
+
+    @staticmethod
+    def _activity_frame(member, slide_id):
+        """Where an activity stands in its course: chapter, neighbours and the chapter's activities."""
+        service = request.env["training.elearning.service"].with_context(learning_chapters={})
+        chapters = service._chapters(member)
+        flat = [(chapter, item) for chapter in chapters for item in chapter["items"]]
+        index = next(n for n, (_chapter, item) in enumerate(flat) if item["id"] == slide_id)
+        chapter, item = flat[index]
+
+        def available(row, entry):
+            if row["locked"]:
+                return False
+            try:
+                if entry["kind"] == "task":
+                    request.env["training.elearning.practical.service"]._context(member.id, entry["id"])
+                else:
+                    service._activity(member.id, entry["id"])
+            except AccessError:
+                return False
+            return True
+
+        def chapter_label(row):
+            return "Évaluation finale" if row["final"] else "Chapitre %s · %s" % (row["number"], row["name"])
+
+        def neighbour(position):
+            if not 0 <= position < len(flat):
+                return False
+            row, entry = flat[position]
+            return {
+                "label": entry["title"] if row is chapter else chapter_label(row),
+                "url": service._activity_url(member, entry),
+                "open": available(row, entry),
+            }
+
+        items = []
+        for entry in chapter["items"]:
+            if entry["id"] == slide_id:
+                state = "Terminé" if entry["done"] else "En cours"
+            elif entry["done"]:
+                state = "Terminé"
+            elif not entry["required"]:
+                state = "Facultatif"
+            else:
+                state = "À faire"
+            items.append(
+                dict(
+                    entry,
+                    current=entry["id"] == slide_id,
+                    state=state,
+                    url=service._activity_url(member, entry) if available(chapter, entry) else False,
+                )
+            )
+        remaining = [i for i in chapter["items"] if i["required"] and not i["done"]]
+        title = member.channel_id.sudo().training_course_id.name or member.channel_id.name
+        company = member.channel_id.sudo().learning_company_id or request.env.company
+        return {
+            "course_title": title,
+            "courses_url": "/my/trainings" if "training.enrollment" in request.env else "/my/learning",
+            "chapter": chapter,
+            "chapter_label": chapter_label(chapter),
+            "chapter_count": len([c for c in chapters if not c["final"]]),
+            "chapter_items": items,
+            "position": chapter["items"].index(item) + 1,
+            "previous": neighbour(index - 1),
+            "next": neighbour(index + 1),
+            # The person learns when this activity is the one left before the chapter is done.
+            "last_to_do": len(remaining) == 1 and remaining[0]["id"] == slide_id,
+            "contact_email": company.email or "",
+            "contact_url": "mailto:%s?subject=%s" % (company.email, quote(title or "")) if company.email else False,
+        }
+
     @http.route(
         "/my/learning/<int:membership_id>/activities/<int:slide_id>",
         type="http",
@@ -179,7 +260,7 @@ class Portal(http.Controller):
         website=True,
         methods=["GET"],
     )
-    def activity(self, membership_id, slide_id, **kw):
+    def activity(self, membership_id, slide_id, done=None, **kw):
         try:
             service = request.env["training.elearning.service"]
             member, slide, item = service._activity(membership_id, slide_id)
@@ -191,6 +272,7 @@ class Portal(http.Controller):
                     video = "https://www.youtube-nocookie.com/embed/%s" % slide.youtube_id
                 elif slide.video_source_type == "vimeo" and re.fullmatch(r"\d+", slide.vimeo_id or ""):
                     video = "https://player.vimeo.com/video/%s" % slide.vimeo_id
+            pdf_url = "/my/learning/%s/activities/%s/pdf" % (member.id, slide.id)
             return private(
                 request.render(
                     "training_elearning.activity",
@@ -200,7 +282,17 @@ class Portal(http.Controller):
                         "item": item,
                         "content": article_content(slide, member.id) if item["kind"] == "article" else False,
                         "video": video,
+                        "video_host": "YouTube" if slide.video_source_type == "youtube" else "Vimeo",
+                        "about": html_sanitize(slide.description)
+                        if item["kind"] == "video" and not is_html_empty(slide.description)
+                        else False,
+                        "pdf_url": pdf_url,
+                        # Odoo's own PDF.js viewer, served from the same origin as the private file.
+                        "pdf_viewer": "/web/static/lib/pdfjs/web/viewer.html?file=%s" % quote(pdf_url, safe=""),
+                        "duration": self._duration(slide.completion_time),
                         "status": service._item_status(member, item),
+                        "just_done": bool(done),
+                        **self._activity_frame(member, slide.id),
                     },
                 )
             )
@@ -216,7 +308,8 @@ class Portal(http.Controller):
     def complete(self, membership_id, slide_id, **post):
         try:
             request.env["training.elearning.service"]._declare(membership_id, slide_id)
-            return private(request.redirect("/my/learning/%s" % membership_id))
+            # The person stays on the activity: the next one is a click away.
+            return private(request.redirect("/my/learning/%s/activities/%s?done=1" % (membership_id, slide_id)))
         except (AccessError, MissingError):
             raise request.not_found() from None
 

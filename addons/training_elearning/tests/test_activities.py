@@ -321,7 +321,7 @@ class TestNativeLessonPortal(LessonCase, HttpCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers["Referrer-Policy"], "no-referrer")
         self.assertIn("no-store", response.headers["Cache-Control"])
-        frame = html.fromstring(response.content).xpath("//iframe[@title='Vidéo pédagogique publique']")[0]
+        frame = html.fromstring(response.content).xpath("//section[@aria-label='Lecteur vidéo']//iframe")[0]
         self.assertEqual(frame.get("src"), "https://www.youtube-nocookie.com/embed/fictional01")
         self.assertEqual(frame.get("referrerpolicy"), "strict-origin")
         self.assertEqual(frame.get("sandbox"), "allow-scripts allow-same-origin allow-presentation")
@@ -434,6 +434,42 @@ class TestNativeLessonPortal(LessonCase, HttpCase):
         self.assertEqual(self.url_open("/my/learning/%s" % member.id).status_code, 200)
         slide.action_learning_change_availability("Fictional PDF reopened", reopen=True)
         self.assertEqual(self.url_open(path).status_code, 200)
+
+    def test_activity_page_places_the_lesson_in_its_chapter_and_keeps_the_person_on_it(self):
+        from lxml import html
+
+        course = self.course()
+        first = self.article(course, name="Fictional first reading")
+        pdf = self.pdf(course)
+        last = self.article(course, name="Fictional last reading")
+        course.action_learning_publish()
+        member = self.member(course)
+        self.authenticate(self.learner.login, self.learner.login)
+        root = "/my/learning/%s/activities/" % member.id
+        page = html.fromstring(self.url_open("%s%s" % (root, pdf.id)).content)
+        viewer = page.xpath("//section[@aria-label='Lecteur PDF']/iframe")[0].get("src")
+        # Odoo's own PDF.js viewer reads the private file from the same origin.
+        self.assertEqual(
+            viewer,
+            "/web/static/lib/pdfjs/web/viewer.html?file=%%2Fmy%%2Flearning%%2F%s%%2Factivities%%2F%s%%2Fpdf"
+            % (member.id, pdf.id),
+        )
+        self.assertTrue(page.xpath("//a[@href='%s%s/pdf' and text()='Télécharger le PDF']" % (root, pdf.id)))
+        steps = page.xpath("//nav[@aria-label='Activités' and contains(@class, 'o_learning_steps')]//a")
+        self.assertEqual([a.get("href") for a in steps], ["%s%s" % (root, first.id), "%s%s" % (root, last.id)])
+        listed = page.xpath("//ol[@class='o_learning_steps_list']/li")
+        self.assertEqual(len(listed), 3)
+        self.assertEqual(listed[1].get("aria-current"), "page")
+        self.assertIn("Activité 2 sur 3", page.text_content())
+        csrf = page.xpath("//input[@name='csrf_token']")[0].get("value")
+        response = self.url_open(
+            "%s%s/complete" % (root, last.id), data={"csrf_token": csrf}, allow_redirects=False
+        )
+        self.assertEqual(response.status_code, 303)
+        self.assertTrue(response.headers["Location"].endswith("%s%s?done=1" % (root, last.id)))
+        page = self.url_open("%s%s?done=1" % (root, last.id)).text
+        self.assertIn("C’est noté : l’activité est terminée.", page)
+        self.assertNotIn("J’ai terminé cette lecture", page)
 
     def test_private_files_direct_prerequisite_csrf_and_expiry(self):
         course = self.course()

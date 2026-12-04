@@ -140,26 +140,134 @@
       </div>
     </t>
   </template>
+  <template id="activity_banner" name="Activity banner">
+        <section class="o_learning_banner">
+          <div class="container py-4 d-flex flex-column gap-2">
+            <nav aria-label="Fil d’Ariane" class="small o_not_editable">
+              <a t-att-href="courses_url" class="d-none d-md-inline">Mes formations</a><span class="d-none d-md-inline"> / </span><a t-att-href="'/my/learning/%s' % member.id" t-out="course_title"/> / <t t-out="chapter_label"/>
+            </nav>
+            <div class="d-flex flex-wrap gap-2">
+              <span class="o_learning_tag o_learning_tag_kind" t-out="kind_label"/>
+              <span class="o_learning_tag"><t t-if="item['required']">Obligatoire</t><t t-elif="item['kind'] == 'video'">Facultative</t><t t-else="">Facultatif</t></span>
+              <span t-if="complete" class="o_learning_tag o_learning_tag_done" t-out="done_tag or 'Terminé'"/>
+              <span t-elif="item['required']" class="o_learning_tag o_learning_tag_revision" t-out="todo_tag or 'À terminer'"/>
+            </div>
+            <h1 class="mb-0" t-out="item['title']"/>
+            <p class="mb-0 small">
+              <span class="d-none d-md-inline">Chapitre <t t-out="chapter['number']"/> sur <t t-out="chapter_count"/> · activité</span><span class="d-md-none">Activité</span> <t t-out="position"/> sur <t t-out="len(chapter_items)"/><t t-if="duration"> · environ <t t-out="duration"/><t t-if="item['kind'] == 'article'"> de lecture</t></t>
+            </p>
+          </div>
+        </section>
+  </template>
+  <template id="activity_steps" name="Activity neighbours">
+            <nav aria-label="Activités" t-att-class="'o_learning_steps ' + (steps_class or 'd-none d-md-flex')">
+              <a t-if="previous and previous['open']" t-att-href="previous['url']">← <t t-out="previous['label']"/></a><span t-else=""/>
+              <t t-if="next">
+                <a t-if="next['open']" t-att-href="next['url']" class="text-end"><t t-out="next['label']"/> →</a>
+                <span t-else="" class="text-end text-muted"><t t-out="next['label']"/> →<span class="d-block small">Terminez les activités obligatoires pour l’ouvrir</span></span>
+              </t>
+            </nav>
+  </template>
+  <template id="activity_aside" name="Activity chapter">
+          <aside class="o_learning_activity_aside d-flex flex-column gap-3">
+            <section aria-labelledby="learning-chapter-title" class="o_learning_box bg-white">
+              <h2 id="learning-chapter-title" class="h6 mb-0 p-3 bg-light" t-out="chapter_label"/>
+              <ol class="o_learning_steps_list">
+                <li t-foreach="chapter_items" t-as="entry" t-att-class="'o_current' if entry['current'] else None" t-att-aria-current="'page' if entry['current'] else None">
+                  <strong t-if="entry['current']" t-out="entry['title']"/>
+                  <a t-elif="entry['url']" t-att-href="entry['url']" t-out="entry['title']"/>
+                  <span t-else="" t-out="entry['title']"/>
+                  <span t-att-class="'small fw-bold ' + ('o_learning_state_done' if entry['state'] == 'Terminé' else 'o_learning_state_wait' if entry['current'] else 'o_learning_state_todo')" t-out="entry['state']"/>
+                </li>
+              </ol>
+              <div class="p-3 border-top"><a t-att-href="'/my/learning/%s?chapter=%s' % (member.id, chapter['key'])">Voir tout le guide du cours</a></div>
+            </section>
+            <section t-if="contact_email" aria-labelledby="learning-help-title" class="o_learning_box p-3 d-flex flex-column gap-2">
+              <h2 id="learning-help-title" class="h6 mb-0">Une question ?</h2>
+              <p class="small mb-0">Votre message est envoyé à <t t-out="contact_email"/>.</p>
+              <a class="btn btn-outline-primary align-self-start" t-att-href="contact_url">Envoyer un message</a>
+            </section>
+          </aside>
+  </template>
   <template id="activity" name="Private learning activity">
-    <t t-call="portal.portal_layout" additional_title.translate="Activité pédagogique">
-      <div class="container py-4">
-        <a t-att-href="'/my/learning/%s' % member.id">Mon cours</a>
-        <h1 t-out="item['title']" />
-        <div t-if="item['kind']=='article'" t-out="content" />
-        <p t-if="item['kind']=='pdf'">
-          <a class="btn btn-outline-primary" t-att-href="'/my/learning/%s/activities/%s/pdf' % (member.id,slide.id)">Télécharger le PDF</a>
-        </p>
-        <t t-if="item['kind']=='video'">
-          <p>Cette vidéo est hébergée sur un service public externe.</p>
-          <iframe t-if="video" t-att-src="video" title="Vidéo pédagogique publique" class="w-100" height="400" referrerpolicy="strict-origin" sandbox="allow-scripts allow-same-origin allow-presentation" allowfullscreen="allowfullscreen" />
-          <p t-else="">Cette vidéo est indisponible.</p>
-        </t>
-        <p>Ouvrir cette activité ne la termine pas. Votre déclaration confirme sa complétion ; elle ne constitue pas une évaluation de maîtrise.</p>
-        <p t-if="status['complete']">Complétion déjà déclarée.</p>
-        <form t-else="" method="post" t-att-action="'/my/learning/%s/activities/%s/complete' % (member.id,slide.id)">
-          <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()" />
-          <button type="submit" class="btn btn-primary">Je déclare avoir terminé cette activité</button>
-        </form>
+    <t t-call="website.layout" additional_title="item['title']">
+      <t t-set="kind_label" t-value="{'article': 'Lecture', 'pdf': 'Support PDF', 'video': 'Vidéo'}[item['kind']]"/>
+      <t t-set="done_label" t-value="'Marquer comme vue' if not item['required'] else {'article': 'J’ai terminé cette lecture', 'pdf': 'J’ai terminé ce support', 'video': 'J’ai terminé cette vidéo'}[item['kind']]"/>
+      <t t-set="complete" t-value="status['complete']"/>
+      <div id="wrap" class="o_learning_course o_learning_activity">
+        <t t-call="training_elearning.activity_banner"/>
+
+        <div class="container py-4"><div class="o_learning_activity_layout">
+          <div class="o_learning_activity_main d-flex flex-column gap-3">
+            <div t-if="just_done and complete" class="alert alert-success rounded-0 mb-0" role="status">C’est noté : l’activité est terminée.<t t-if="next and next['open']"> Vous pouvez passer à la suivante.</t></div>
+
+            <article t-if="item['kind'] == 'article'" class="o_learning_reading" t-out="content"/>
+
+            <t t-if="item['kind'] == 'pdf'">
+              <section aria-label="Lecteur PDF" class="o_learning_pdf">
+                <iframe t-att-src="pdf_viewer" t-att-title="'Support PDF : %s' % item['title']" class="w-100 border-0 d-block"/>
+              </section>
+              <p class="small mb-0 d-flex flex-wrap gap-3">
+                <a t-att-href="pdf_viewer" target="_blank" rel="noopener">Ouvrir dans un nouvel onglet</a>
+                <a t-att-href="pdf_url">Télécharger le PDF</a>
+              </p>
+            </t>
+
+            <t t-if="item['kind'] == 'video'">
+              <section aria-label="Lecteur vidéo" class="d-flex flex-column gap-2">
+                <div t-if="video" class="ratio ratio-16x9">
+                  <iframe t-att-src="video" t-att-title="'Vidéo : %s' % item['title']" referrerpolicy="strict-origin" sandbox="allow-scripts allow-same-origin allow-presentation" allowfullscreen="allowfullscreen"/>
+                </div>
+                <p t-else="" class="mb-0">Cette vidéo est indisponible.</p>
+                <p class="small mb-0">Vidéo publique hébergée sur <t t-out="video_host"/> : sa lecture se fait chez <t t-out="video_host"/>, selon ses conditions.</p>
+              </section>
+              <section t-if="about" aria-labelledby="learning-about-title" class="d-flex flex-column gap-1">
+                <h2 id="learning-about-title" class="h5 mb-0">Pourquoi la regarder</h2>
+                <div t-out="about"/>
+              </section>
+            </t>
+
+            <section aria-labelledby="learning-done-title" class="o_learning_done d-none d-md-flex">
+              <div class="flex-grow-1">
+                <t t-if="complete">
+                  <h2 id="learning-done-title" class="h5 mb-1">Activité terminée</h2>
+                  <p class="mb-0 small"><t t-if="item['kind'] == 'pdf'">Le PDF reste disponible pendant toute la durée de votre accès.</t><t t-else="">Elle reste consultable pendant toute la durée de votre accès.</t></p>
+                </t>
+                <t t-elif="not item['required']">
+                  <h2 id="learning-done-title" class="h5 mb-1">Activité facultative</h2>
+                  <p class="mb-0 small">Elle ne bloque pas votre chapitre. Vous pouvez la marquer comme vue pour votre suivi.</p>
+                </t>
+                <t t-else="">
+                  <h2 id="learning-done-title" class="h5 mb-1"><t t-if="item['kind'] == 'article'">Vous avez terminé la lecture ?</t><t t-elif="item['kind'] == 'pdf'">Vous avez parcouru le support ?</t><t t-else="">Vous avez regardé la vidéo ?</t></h2>
+                  <p class="mb-0 small">Indiquez-le pour faire avancer votre chapitre.<t t-if="last_to_do and not chapter['final']"> C’est la dernière activité à terminer du chapitre <t t-out="chapter['number']"/>.</t><t t-elif="item['kind'] == 'pdf'"> Le PDF reste disponible pendant toute la durée de votre accès.</t></p>
+                </t>
+              </div>
+              <a t-if="complete and next and next['open']" t-att-href="next['url']" class="btn btn-primary">Activité suivante →</a>
+              <span t-elif="complete" class="o_learning_state_done">✓ Terminé</span>
+              <form t-else="" method="post" t-att-action="'/my/learning/%s/activities/%s/complete' % (member.id, slide.id)">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <button type="submit" t-att-class="'btn btn-primary' if item['required'] else 'btn btn-outline-primary'" t-out="done_label"/>
+              </form>
+            </section>
+
+            <t t-call="training_elearning.activity_steps"/>
+          </div>
+
+          <t t-call="training_elearning.activity_aside"/>
+        </div></div>
+
+        <!-- On a phone, the activity's actions stay under the thumb. -->
+        <nav aria-label="Activités" class="o_learning_bar d-md-none">
+          <a t-if="previous and previous['open']" t-att-href="previous['url']" class="btn btn-outline-primary" t-att-aria-label="'Précédente : %s' % previous['label']">←</a>
+          <span t-else="" class="btn btn-outline-secondary disabled" aria-hidden="true">←</span>
+          <form t-if="not complete" method="post" class="flex-grow-1" t-att-action="'/my/learning/%s/activities/%s/complete' % (member.id, slide.id)">
+            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+            <button type="submit" class="btn btn-primary w-100" t-out="done_label"/>
+          </form>
+          <span t-else="" class="flex-grow-1 text-center o_learning_state_done">✓ Terminé</span>
+          <a t-if="next and next['open']" t-att-href="next['url']" class="btn btn-outline-primary" t-att-aria-label="'Suivante : %s' % next['label']">→</a>
+          <span t-else="" class="btn btn-outline-secondary disabled" aria-hidden="true">→</span>
+        </nav>
       </div>
     </t>
   </template>

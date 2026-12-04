@@ -46,6 +46,7 @@ class Lease(models.Model):
                 revision=attempt.revision,
                 save="/my/learning-interactive/attempt/%s/save" % attempt.id,
                 renew="/my/learning-interactive/attempt/%s/renew" % attempt.id,
-                back="/my/learning/%s" % attempt.membership_id.id,
+                # Leaving the player returns to the activity page, with its score and attempts.
+                back="/my/learning/%s/interactive/%s" % (attempt.membership_id.id, attempt.slide_id.id),
             )
         return values

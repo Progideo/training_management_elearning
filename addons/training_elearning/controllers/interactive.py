@@ -7,7 +7,7 @@ from odoo.http import request
 from odoo.tools import format_datetime
 from odoo.exceptions import AccessError, MissingError, ValidationError, LockError
 from odoo.addons.training_interactive.controllers.content import Content as CommonContent, origin
-from .portal import private
+from .portal import Portal, private
 
 
 class Interactive(CommonContent):
@@ -47,26 +47,39 @@ class Interactive(CommonContent):
                     order="number desc",
                 )
             )
+            tz = request.env.user.tz or "UTC"
+            rows = [
+                {
+                    "number": attempt.number,
+                    "saved_at": format_datetime(request.env, attempt.last_saved_at, tz=tz, dt_format="EEE d MMM, HH:mm")
+                    if attempt.last_saved_at
+                    else False,
+                    "percent": round(100 * attempt.score / attempt.maximum) if attempt.maximum else None,
+                    "score": "%g / %g" % (attempt.score, attempt.maximum) if attempt.maximum else False,
+                    "open": not attempt.completed,
+                }
+                for attempt in attempts
+            ]
+            scores = [row["percent"] for row in rows if row["percent"] is not None]
+            slide = request.env["slide.slide"].sudo().browse(slide_id)
             values = {
+                "member": member,
                 "member_id": member.id,
                 "slide_id": slide_id,
-                "title": item["title"],
+                "item": item,
                 "available": available,
                 "request_key": str(uuid4()),
                 "new_key": str(uuid4()),
-                "threshold": item["threshold"] if item["rule"] == "score" else None,
+                # 75.0 reads « 75 % ».
+                "threshold": "%g" % item["threshold"] if item["rule"] == "score" else None,
                 "acquired": request.env["training.elearning.service"]._item_status(member, item)["complete"],
-                "timezone": request.env.user.tz or "UTC",
-                "attempts": [
-                    {
-                        "number": attempt.number,
-                        "saved_at": format_datetime(request.env, attempt.last_saved_at, tz=request.env.user.tz or "UTC")
-                        if attempt.last_saved_at
-                        else False,
-                        "score": "%g / %g" % (attempt.score, attempt.maximum) if attempt.maximum else "Non disponible",
-                    }
-                    for attempt in attempts
-                ],
+                "best": max(scores) if scores else None,
+                # « Reprendre » reopens the latest attempt: worth offering while it is unfinished.
+                "resumable": bool(rows) and rows[0]["open"],
+                "duration": Portal._duration(slide.completion_time),
+                "timezone": tz,
+                "attempts": rows,
+                **Portal._activity_frame(member, slide_id),
             }
             return private(request.render("training_elearning.interactive_entry", values))
         except (AccessError, MissingError):

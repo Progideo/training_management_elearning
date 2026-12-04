@@ -71,7 +71,8 @@
        <section aria-labelledby="path-about-title" class="o_learning_banner p-3 d-flex flex-column gap-2">
         <h2 id="path-about-title" class="h6 mb-0">Votre parcours</h2>
         <p t-if="path['introduction']" class="small mb-0 text-break" style="white-space:pre-wrap" t-out="path['introduction']"/>
-        <p class="small mb-0">Les modules s’ouvrent dans l’ordre. Chaque module délivre sa propre attestation.</p>
+        <p t-if="path['ordered']" class="small mb-0">Certains modules s’ouvrent à la fin du module qui les précède. Chaque module délivre sa propre attestation.</p>
+        <p t-else="" class="small mb-0">Tous les modules sont ouverts ; l’ordre proposé est conseillé. Chaque module délivre sa propre attestation.</p>
         <p t-if="path['access_until']" class="small mb-0"><strong>Accès jusqu’au <t t-out="path['access_until']"/></strong></p>
         <p t-if="path['starts_until'] and not path['complete']" class="small mb-0">Démarrage des modules possible jusqu’au <t t-out="path['starts_until']"/>.</p>
         <p t-if="path['paused']" class="small mb-0">Le démarrage des modules suivants est en pause : contactez-nous.</p>

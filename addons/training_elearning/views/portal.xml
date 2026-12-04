@@ -46,7 +46,7 @@
 
         <section t-if="path" aria-labelledby="learning-path-title" class="border-bottom">
           <div class="container py-3 d-flex flex-wrap gap-3 align-items-center">
-            <h2 id="learning-path-title" class="h6 mb-0">Votre parcours</h2>
+            <h2 id="learning-path-title" class="h6 mb-0"><a t-att-href="path['url']">Votre parcours</a></h2>
             <ol class="o_learning_modules">
               <li t-foreach="path['modules']" t-as="module" t-att-class="'o_current' if module['current'] else None" t-att-aria-current="'step' if module['current'] else None">
                 <span class="small fw-bold d-block">Module <t t-out="module_index + 1"/> · <t t-if="module['complete']">terminé</t><t t-elif="module['current']">en cours</t><t t-else="">à venir</t></span>
@@ -54,7 +54,6 @@
                 <strong t-else="" t-out="module['title']"/>
               </li>
             </ol>
-            <a t-att-href="path['url']" class="fw-bold">Voir le parcours</a>
           </div>
         </section>
 

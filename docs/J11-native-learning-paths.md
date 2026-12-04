@@ -13,7 +13,9 @@ Il n’existe pas de second compteur pédagogique propre au parcours.
 
 Une autorisation explicite, manuelle ou commerciale, sélectionne les cours financés.
 Les cours prêts démarrent immédiatement ; les suivants démarrent après acquisition
-des prérequis, y compris après correction humaine tardive. Chaque démarrage reçoit
+des prérequis, y compris après correction humaine tardive. Sans prérequis entre les cours,
+tous les modules sont ouverts d’emblée : la page du parcours présente alors l’ordre
+comme conseillé. Chaque démarrage reçoit
 sa durée complète, six mois par défaut. La fenêtre de démarrage est de douze mois
 par défaut ; une prolongation individuelle ne la déplace pas. La coordination peut
 la prolonger ou suspendre les futurs démarrages avec motif, sans effacer les acquis

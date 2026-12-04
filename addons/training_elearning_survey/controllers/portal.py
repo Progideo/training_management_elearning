@@ -95,6 +95,9 @@ class Portal(http.Controller):
                         "can_retake": answer.survey_id.active,
                         "back": "/my/learning/%s/exams/%s"
                         % (answer.learning_membership_id.id, answer.learning_slide_id.id),
+                        "training_url": "/my/learning/%s" % answer.learning_membership_id.id,
+                        "training_label": answer.learning_membership_id.sudo().channel_id.training_course_id.name
+                        or answer.learning_membership_id.sudo().channel_id.name,
                         "save_url": "/my/learning-exams/%s/save" % answer.id,
                         "image_url": lambda question, choice: (
                             "/my/learning-exams/%s/image/%s/%s" % (answer.id, question, choice)

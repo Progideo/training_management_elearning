@@ -207,6 +207,10 @@ class TestAutonomousInteractivePortal(InteractiveCase, HttpCase):
             re.search(r'<script id="config" type="application/json">(.*?)</script>', parent.text).group(1)
         )
         source = re.search(r'<iframe[^>]+src="([^"]+)"', parent.text).group(1)
+        # The player bar names the attempt and leads back to the activity.
+        self.assertIn("<span>Tentative 1</span>", parent.text)
+        self.assertIn('<a href="%s">← Quitter le module</a>' % entry_url, parent.text)
+        self.assertIn("Reprendre le module", self.url_open(entry_url).text)
         launch = self.url_open(source)
         self.assertEqual(launch.status_code, 200)
         self.assertIn("media-src 'none'", launch.headers["Content-Security-Policy"])
@@ -224,6 +228,10 @@ class TestAutonomousInteractivePortal(InteractiveCase, HttpCase):
         self.assertEqual(saved.status_code, 200)
         self.assertTrue(saved.json()["ok"])
         self.assertEqual(member.completion, 100)
+        page = self.url_open(entry_url).text
+        self.assertIn("Seuil : 70 % · atteint", page)
+        self.assertIn("Refaire le module", page)
+        self.assertNotIn("Recommencer à zéro", page)
         self.assertIn("PRIVATE RUNTIME STATE", self.url_open(source).text)
         native_file = (
             self.env["training.elearning.file"]

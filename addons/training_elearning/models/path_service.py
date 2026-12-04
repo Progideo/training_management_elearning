@@ -202,6 +202,8 @@ class PathPage(models.AbstractModel):
             "access_until": format_datetime(env, max(ends), tz=tz, dt_format="d MMMM y") if ends else "",
             "starts_until": format_datetime(env, max(starts), tz=tz, dt_format="d MMMM y") if starts else "",
             "paused": any(registration.activation_ids.mapped("start_paused")),
+            # Modules open in order only when a course requires the previous one.
+            "ordered": any(row.get("prerequisites") for row in data["summary"]["rows"]),
             "certificate": {
                 "url": "/my/learning-certificates/%s/file" % path_certificate.id,
                 "date": format_datetime(env, path_certificate.issued_at, tz=tz, dt_format="d MMMM y"),

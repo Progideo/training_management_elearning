@@ -1,5 +1,78 @@
 <odoo>
  <record id="course_interactive_form" model="ir.ui.view"><field name="name">learning.course.interactive.form</field><field name="model">slide.channel</field><field name="inherit_id" ref="course_form"/><field name="arch" type="xml"><xpath expr="//field[@name='slide_ids']/form/group[@name='learning_content']" position="inside"><button name="action_learning_interactive_revision" type="object" string="Nouvelle version interactive pour les futurs inscrits" invisible="not id or slide_category != 'learning_interactive'"/><field name="learning_interactive_version_id" invisible="slide_category != 'learning_interactive'" domain="[('state','=','published'),('company_id','=',parent.learning_company_id)]" options="{'no_create':True}"/><field name="learning_interactive_rule" string="Critère formatif" invisible="slide_category != 'learning_interactive'"/><field name="learning_interactive_threshold" invisible="slide_category != 'learning_interactive' or learning_interactive_rule != 'score'"/><p invisible="slide_category != 'learning_interactive'">H5P TrueFalse 1.8 ou SCORM 1.2 mono-SCO. Le résultat est déclaré par le paquet et reste formatif. Une sauvegarde acceptée alimente le suivi natif ; elle ne prouve ni présence ni temps passé et ne délivre pas automatiquement d’attestation. Les vidéos privées ne sont pas prises en charge.</p></xpath><xpath expr="//field[@name='slide_ids']/form/group[@name='learning_content']/button[@name='action_learning_editorial']" position="attributes"><attribute name="invisible">not id</attribute></xpath></field></record>
  <record id="interactive_revision_form" model="ir.ui.view"><field name="name">learning.interactive.revision.form</field><field name="model">training.elearning.interactive.revision</field><field name="arch" type="xml"><form string="Changer la version interactive"><group><field name="slide_id" string="Activité"/><field name="version_id" string="Autre version publiée" domain="[('state','=','published')]" options="{'no_create':True}"/><field name="threshold" string="Seuil de cette version (%)"/><field name="reason" string="Motif"/></group><p>Choisir une nouvelle version de la même ressource. Les inscrits et achats déjà confirmés gardent leur version et leur seuil. Un changement de règle d’obligation ou de prérequis nécessite une nouvelle édition du cours.</p><footer><button name="action_apply" type="object" string="Appliquer aux futurs inscrits" class="btn-primary"/><button special="cancel" string="Annuler"/></footer></form></field></record>
- <template id="interactive_entry" name="Private autonomous formative activity"><t t-call="portal.portal_layout" additional_title.translate="Activité formative"><div class="container py-4"><a t-att-href="'/my/learning/%s' % member_id">Mon cours</a><h1 t-out="title"/><p>Activité formative. Le résultat est déclaré par le paquet ; il ne prouve ni présence ni durée de travail et ne déclenche pas d’attestation automatique.</p><p t-if="threshold is not None">Critère : activité terminée avec un score d’au moins <t t-out="threshold"/> %.</p><p t-else="">Critère : activité déclarée terminée par le paquet.</p><p t-if="acquired">Acquis conservé. Une performance ultérieure plus faible ne l’efface pas.</p><div t-if="available"><form method="post" t-att-action="'/my/learning/%s/interactive/%s/start' % (member_id,slide_id)"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="hidden" name="request_key" t-att-value="request_key"/><button class="btn btn-primary" type="submit">Ouvrir ou reprendre le lecteur</button></form><form method="post" class="mt-2" t-att-action="'/my/learning/%s/interactive/%s/start' % (member_id,slide_id)"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="hidden" name="request_key" t-att-value="new_key"/><input type="hidden" name="new" value="1"/><button class="btn btn-outline-primary" type="submit">Commencer une nouvelle tentative vide</button></form></div><p t-else="">Le lecteur n’est pas disponible dans vos droits actuels ou avant satisfaction des prérequis. Les acquis et scores historiques restent conservés.</p><h2 class="h4 mt-4">Mes tentatives</h2><p>Fuseau horaire : <t t-out="timezone"/>.</p><p t-if="not attempts">Aucune tentative.</p><table t-else="" class="table"><thead><tr><th>Tentative</th><th>Dernière sauvegarde serveur</th><th>Score formatif déclaré</th></tr></thead><tbody><tr t-foreach="attempts" t-as="attempt"><td t-out="attempt['number']"/><td t-out="attempt['saved_at'] or 'Pas encore sauvegardée'"/><td t-out="attempt['score']"/></tr></tbody></table></div></t></template>
+ <template id="interactive_entry" name="Private autonomous formative activity">
+    <t t-call="website.layout" additional_title="item['title']">
+      <t t-set="kind_label" t-value="'Activité interactive'"/>
+      <t t-set="complete" t-value="acquired"/>
+      <t t-set="done_tag" t-value="'Réussi' if threshold is not None else 'Terminé'"/>
+      <t t-set="todo_tag" t-value="'À réussir' if threshold is not None else 'À terminer'"/>
+      <t t-set="steps_class" t-value="'d-flex'"/>
+      <div id="wrap" class="o_learning_course o_learning_activity">
+        <t t-call="training_elearning.activity_banner"/>
+        <div class="container py-4"><div class="o_learning_activity_layout">
+          <div class="o_learning_activity_main d-flex flex-column gap-3">
+            <section aria-labelledby="learning-goal-title" class="o_learning_goal">
+              <div class="d-flex flex-column gap-2 flex-grow-1">
+                <h2 id="learning-goal-title" class="h5 mb-0"><t t-if="acquired">Activité validée</t><t t-else="">Pour valider cette activité</t></h2>
+                <p class="mb-0">
+                  <t t-if="threshold is not None">Obtenez au moins <strong><t t-out="threshold"/> %</strong> au module.</t>
+                  <t t-else="">Allez jusqu’au bout du module.</t>
+                  Vous pouvez le refaire autant de fois que nécessaire : une fois <t t-if="threshold is not None">réussi</t><t t-else="">terminé</t>, l’acquis est conservé.
+                </p>
+                <div t-if="available" class="d-flex flex-wrap gap-2 mt-1">
+                  <form method="post" t-att-action="'/my/learning/%s/interactive/%s/start' % (member_id, slide_id)">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input type="hidden" name="request_key" t-att-value="request_key if resumable else new_key"/>
+                    <input t-if="not resumable" type="hidden" name="new" value="1"/>
+                    <button class="btn btn-primary" type="submit"><t t-if="resumable">Reprendre le module</t><t t-elif="attempts">Refaire le module</t><t t-else="">Commencer le module</t></button>
+                  </form>
+                  <form t-if="resumable" method="post" t-att-action="'/my/learning/%s/interactive/%s/start' % (member_id, slide_id)">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input type="hidden" name="request_key" t-att-value="new_key"/>
+                    <input type="hidden" name="new" value="1"/>
+                    <button class="btn btn-outline-primary" type="submit">Recommencer à zéro</button>
+                  </form>
+                </div>
+                <p t-if="available and resumable" class="small mb-0">« Reprendre » rouvre la tentative en cours là où vous l’avez laissée.</p>
+                <p t-if="not available" class="small mb-0">Le module n’est pas disponible pour le moment (accès terminé ou prérequis à terminer). Vos tentatives et votre score restent conservés.</p>
+              </div>
+              <div t-if="threshold is not None" class="o_learning_best">
+                <span class="small fw-bold">Meilleur score</span>
+                <span class="fs-2 fw-bold"><t t-if="best is not None"><t t-out="best"/> %</t><t t-else="">—</t></span>
+                <div class="o_learning_meter" role="img" t-attf-aria-label="Meilleur score {{best or 0}} %, seuil {{threshold}} %">
+                  <div class="o_learning_meter_bar" t-attf-style="width: #{min(best or 0, 100)}%"/>
+                  <div class="o_learning_meter_mark" t-attf-style="left: #{threshold}%"/>
+                </div>
+                <span class="small">Seuil : <t t-out="threshold"/> % · <t t-if="acquired">atteint</t><t t-else="">pas encore atteint</t></span>
+              </div>
+            </section>
+
+            <section aria-labelledby="learning-attempts-title" class="o_learning_box">
+              <h2 id="learning-attempts-title" class="h6 mb-0 p-3 bg-light">Mes tentatives</h2>
+              <p t-if="not attempts" class="p-3 mb-0">Aucune tentative pour le moment.</p>
+              <div t-else="" class="table-responsive">
+                <table class="table mb-0">
+                  <thead><tr><th scope="col">Tentative</th><th scope="col">Dernier enregistrement</th><th scope="col">Score</th></tr></thead>
+                  <tbody>
+                    <tr t-foreach="attempts" t-as="attempt">
+                      <td><t t-out="attempt['number']"/><t t-if="attempt['open'] and attempt_first"> · <strong>en cours</strong></t></td>
+                      <td t-out="attempt['saved_at'] or 'Pas encore enregistrée'"/>
+                      <td><t t-if="attempt['percent'] is not None"><span t-att-title="attempt['score']"><t t-out="attempt['percent']"/> %</span></t><t t-else="">—</t></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+            <details class="small">
+              <summary>Comment le score est-il calculé ?</summary>
+              <p class="mb-0 mt-2">Le score est calculé par le module lui-même. L’activité est formative : elle fait avancer votre chapitre mais ne délivre pas d’attestation. Heures indiquées dans le fuseau <t t-out="timezone"/>.</p>
+            </details>
+            <t t-call="training_elearning.activity_steps"/>
+          </div>
+          <t t-call="training_elearning.activity_aside"/>
+        </div></div>
+      </div>
+    </t>
+  </template>
 </odoo>

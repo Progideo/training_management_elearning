@@ -10,6 +10,12 @@ Le plan pédagogique est figé à la première activation, sans deuxième compte
 
 Chaque route de contenu, image, fichier ou déclaration recontrôle compte, société, adhésion, dates et prérequis. Les liens natifs ou jetons de pièces jointes ne contournent pas ces contrôles. Les articles utilisent l’assainissement natif et des images raster rattachées à l’activité, par URL privée ; les cadres embarqués libres sont retirés. Les vidéos conservent leur hébergement public externe. Après expiration, seuls titres, états et agrégats du cours restent visibles dans cette tranche.
 
+Page de l'activité (décision du 4 décembre 2026) : chapitre à côté du contenu,
+activité précédente et suivante, PDF lu dans la page avec le lecteur PDF.js d'Odoo
+servi par la route privée, vidéo facultative « marquée comme vue ». Après la
+déclaration, la personne reste sur l'activité. Détail des écrans :
+`docs/espace-personnel-ecrans.md` du dépôt Training Management.
+
 ## Recette courte
 
 1. Sans Survey ni Ventes, saisir dans le formulaire natif un article et un PDF, dont un facultatif ; publier puis activer un accès fictif.

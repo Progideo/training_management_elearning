@@ -26,6 +26,43 @@
     .o_learning_modules li { flex: 1 1 12rem; padding: .6rem .9rem; border: 1px solid var(--border-color, #dee2e6); }
     .o_learning_modules li.o_current { border: 2px solid var(--primary, #0d6efd); }
     .btn { border-radius: 0; }
+    .o_learning_tag { font-size: .75rem; font-weight: 700; padding: .15rem .6rem; background: var(--body-bg, #fff); }
+    .o_learning_tag_kind { color: #fff; background: var(--primary, #0d6efd); }
+    .o_learning_tag_done { color: #0f5132; background: #d1e7dd; }
+    .o_learning_tag_revision { color: #664d03; background: #fff3cd; }
+}
+
+// Activity page: the content first, its chapter beside it.
+.o_learning_activity {
+    .o_learning_activity_layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; align-items: start; }
+    @media (min-width: 992px) {
+        .o_learning_activity_layout { grid-template-columns: 17rem minmax(0, 1fr); }
+        .o_learning_activity_aside { order: -1; position: sticky; top: 1rem; }
+    }
+    .o_learning_activity_main { min-width: 0; }
+    .o_learning_reading { max-width: 46rem; font-size: 1.05rem; line-height: 1.7; }
+    .o_learning_reading pre { padding: 1rem; background: var(--light, #f8f9fa); }
+    .o_learning_reading h2 { font-size: 1.35rem; margin-top: 1.5rem; }
+    .o_learning_reading h3 { font-size: 1.15rem; margin-top: 1.25rem; }
+    .o_learning_pdf { border: 1px solid var(--border-color, #dee2e6); }
+    .o_learning_pdf iframe { height: 78vh; min-height: 32rem; }
+    .o_learning_done { gap: 1rem; align-items: center; flex-wrap: wrap; padding: 1rem 1.25rem; border: 1px solid var(--border-color, #dee2e6); border-left: 4px solid var(--warning, #ffc107); background: var(--light, #f8f9fa); }
+    .o_learning_steps { justify-content: space-between; gap: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-color, #dee2e6); font-weight: 700; }
+    .o_learning_steps_list { list-style: none; margin: 0; padding: 0; }
+    .o_learning_steps_list li { display: flex; gap: .5rem; justify-content: space-between; align-items: baseline; padding: .6rem 1rem; border-top: 1px solid var(--border-color, #dee2e6); }
+    .o_learning_steps_list li > span:last-child { white-space: nowrap; }
+    .o_learning_steps_list li.o_current { background: color-mix(in srgb, var(--warning, #ffc107) 18%, #fff); border-left: 4px solid var(--warning, #ffc107); }
+    .o_learning_goal { display: flex; flex-wrap: wrap; gap: 1.5rem; padding: 1.25rem; border: 1px solid var(--border-color, #dee2e6); border-left: 4px solid var(--warning, #ffc107); background: var(--light, #f8f9fa); }
+    .o_learning_goal > div:first-child { flex: 1 1 22rem; min-width: 0; }
+    .o_learning_best { flex: 0 0 14rem; display: flex; flex-direction: column; gap: .35rem; padding: 1rem; background: var(--body-bg, #fff); }
+    .o_learning_meter { position: relative; height: .6rem; background: var(--border-color, #dee2e6); }
+    .o_learning_meter_bar { height: 100%; background: var(--primary, #0d6efd); }
+    .o_learning_meter_mark { position: absolute; top: -.3rem; bottom: -.3rem; width: 3px; background: var(--warning, #ffc107); }
+    .o_learning_bar {
+        position: sticky; bottom: 0; z-index: 10; display: flex; gap: .6rem; align-items: center;
+        padding: .6rem 1rem .9rem; background: var(--body-bg, #fff); border-top: 1px solid var(--border-color, #dee2e6);
+        .btn { min-width: 2.75rem; min-height: 2.75rem; display: flex; align-items: center; justify-content: center; }
+    }
 }
 
 // Practical page: instructions and deposit, then submissions and feedback.

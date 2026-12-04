@@ -41,6 +41,12 @@ le fuseau de l’utilisateur. L’ancienne assertion interdisant toute présence
 `slide.channel` dans une base TM est remplacée par l’absence de dépendance croisée,
 conformément au cadrage du 3 novembre ; la séparation des acquis reste éprouvée.
 
+Page de l'activité (décision du 4 décembre 2026) : objectif et seuil, meilleur score,
+« Reprendre le module » tant que la dernière tentative n'est pas finie, « Recommencer
+à zéro » pour une tentative vide, tentatives en pourcentage. « Quitter le module »
+ramène du lecteur à cette page. Détail des écrans : `docs/espace-personnel-ecrans.md`
+du dépôt Training Management.
+
 ## Recette
 
 1. Ajouter une version publiée à un cours natif, choisir un critère et attribuer le

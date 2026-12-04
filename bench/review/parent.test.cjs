@@ -31,7 +31,7 @@ const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/st
  assert.equal(status.textContent,failure,'Late ready must not hide an unsaved answer');
  retry.onclick();await new Promise(setImmediate);
  assert.equal(calls,2);assert.equal(bodies[0],bodies[1],'Retry preserves idempotence key and revision');
- assert.match(status.textContent,/Sauvegarde confirmée/);
+ assert.match(status.textContent,/✓ Enregistré à/);
  let warned=false;callbacks.beforeunload({preventDefault(){warned=true}});assert.equal(warned,false);
  // A failed lease renewal removes the actual iframe. A later successful save
  // still has to acknowledge the server receipt and drain the retained queue.
@@ -58,8 +58,8 @@ const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/st
  closedRetry.onclick();await new Promise(setImmediate);
  assert.equal(savedBodies.length,2);assert.equal(savedBodies[0],savedBodies[1]);
  assert.equal(closedRetry.hidden,true,'A confirmed save is not reported as a failure after frame removal');
- assert.match(closedStatus.textContent,/Sauvegarde confirmée/);
- assert.match(closedStatus.textContent,/Rechargez le lecteur/);
+ assert.match(closedStatus.textContent,/✓ Enregistré à/);
+ assert.match(closedStatus.textContent,/rechargez le lecteur/);
  assert.equal(acknowledgements,0);
  let closedWarned=false;closedCallbacks.beforeunload({preventDefault(){closedWarned=true;}});
  assert.equal(closedWarned,false,'The confirmed queue permits resuming the reader');

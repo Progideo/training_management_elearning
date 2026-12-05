@@ -11,14 +11,16 @@ def private(response):
     return response
 
 
-def presentation(data):
+def presentation(data, page=False):
+    # The page shows short dates; the CSV export keeps the full timestamps.
+    short = {"dt_format": "d MMM y"} if page else {}
     data = dict(data)
-    data["valid_until"] = format_datetime(request.env, data["valid_until"], tz=request.env.user.tz or "UTC")
+    data["valid_until"] = format_datetime(request.env, data["valid_until"], tz=request.env.user.tz or "UTC", **short)
     data["rows"] = [
         dict(
             row,
             **{
-                key: format_datetime(request.env, row[key], tz=request.env.user.tz or "UTC") if row[key] else ""
+                key: format_datetime(request.env, row[key], tz=request.env.user.tz or "UTC", **short) if row[key] else ""
                 for key in ("start", "end")
             },
         )
@@ -31,12 +33,18 @@ def presentation(data):
                 request.env, fields.Datetime.to_datetime(summary["completed_at"]), tz=request.env.user.tz or "UTC"
             )
     data["timezone"] = request.env.user.tz or "UTC"
+    tm = "training.enrollment" in request.env
+    data["courses_url"] = "/my/trainings#courses_company" if tm else "/my/learning-purchases"
+    data["seats_percent"] = int(100 * data["allocated"] / data["quantity"]) if data["quantity"] else 0
     return data
 
 
 class CompanyPortal(http.Controller):
     @http.route("/my/learning-purchases", type="http", auth="user", website=True, methods=["GET"])
     def purchases(self, **kw):
+        if "training.enrollment" in request.env:
+            # With Training Management, « My courses » lists each purchase in « My company ».
+            return request.redirect("/my/trainings#courses_company", code=303)
         values = request.env["training.elearning.company.service"]._list()
         return private(request.render("training_elearning_sale.company_purchases", {"purchases": values}))
 
@@ -44,7 +52,7 @@ class CompanyPortal(http.Controller):
     def purchase(self, mandate_id, **kw):
         try:
             data = request.env["training.elearning.company.service"]._view(mandate_id)
-            return private(request.render("training_elearning_sale.company_purchase", {"purchase": presentation(data)}))
+            return private(request.render("training_elearning_sale.company_purchase", {"purchase": presentation(data, page=True)}))
         except (AccessError, MissingError):
             raise request.not_found() from None
 

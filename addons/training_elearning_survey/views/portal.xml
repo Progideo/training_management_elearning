@@ -2,5 +2,20 @@
  <template id="workspace" name="My autonomous courses"><t t-call="training_elearning.workspace"/></template>
  <template id="course" name="Private autonomous course"><t t-call="training_elearning.course"/></template>
  <template id="exam_start" name="Start autonomous mock exam"><!-- Same page as instructor-led trainings: the shared mock exam page of training_mock_exam. --><t t-call="training_mock_exam.exam_overview"/></template>
- <template id="interrupted" name="Institution-interrupted learning attempt"><t t-call="portal.portal_layout" additional_title.translate="Tentative interrompue par l’organisme"><div class="container py-4"><h1>Tentative interrompue par l’organisme</h1><p>Vos réponses enregistrées sont conservées. Cette tentative n’est ni comptée comme un échec ni utilisée pour satisfaire une obligation. Les acquis antérieurs restent conservés.</p><a t-att-href="'/my/learning/%s' % attempt.learning_membership_id.id">Revenir à mon cours</a></div></t></template>
+ <template id="interrupted" name="Institution-interrupted learning attempt"><t t-call="website.layout" additional_title.translate="Tentative interrompue par l’organisme"><t t-set="courses_url" t-value="'/my/trainings' if 'training.enrollment' in request.env else '/my/learning'"/><t t-set="course_url" t-value="'/my/learning/%s' % attempt.learning_membership_id.id"/>
+  <div id="wrap" class="o_learning_course o_learning_simple">
+    <section class="o_learning_banner"><div class="container py-4 d-flex flex-column gap-2">
+      <nav aria-label="Fil d’Ariane" class="small o_not_editable"><a t-att-href="courses_url">Mes formations</a> / <a t-att-href="course_url" t-out="attempt.learning_membership_id.channel_id.name"/> / Tentative</nav>
+      <div><span class="o_learning_tag o_learning_tag_kind">Interrompue par l’organisme</span></div>
+      <h1 class="mb-0">Tentative interrompue par l’organisme</h1>
+    </div></section>
+    <div class="container py-4"><div class="row g-4">
+      <div class="col-lg-8"><section class="o_learning_box o_learning_box_main p-3 d-flex flex-column gap-2" aria-labelledby="interrupted-what">
+        <h2 id="interrupted-what" class="h4">Ce que cela change pour vous</h2>
+        <ul class="mb-0"><li>Vos réponses enregistrées sont conservées.</li><li>Cette tentative n’est ni comptée comme un échec ni utilisée pour satisfaire une obligation.</li><li>Les acquis antérieurs restent conservés.</li></ul>
+      </section></div>
+      <aside class="col-lg-4 d-flex flex-column gap-3"><a class="btn btn-primary align-self-start" t-att-href="course_url">Revenir à mon cours</a></aside>
+    </div></div>
+  </div>
+</t></template>
 </odoo>

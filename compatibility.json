@@ -3,10 +3,10 @@
   "odoo_image": "odoo@sha256:61e3c71b0503c5f658e604c3e340bede20b97d05f726179fa006eae50a32fd23",
   "training_management": {
     "repository": "Progideo/training_management",
-    "commit": "3797a0e7e2bf01ffd2b960c48b556e30a0d0900a"
+    "commit": "75f46ef064cf124992118b726a11d5f27b9217e8"
   },
   "autonomous_addons": {
-    "training_elearning": "20.0.1.23.0",
+    "training_elearning": "20.0.1.23.1",
     "training_elearning_survey": "20.0.1.8.2",
     "training_elearning_sale": "20.0.1.13.1"
   },

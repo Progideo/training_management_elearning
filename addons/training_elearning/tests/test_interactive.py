@@ -251,8 +251,19 @@ class TestAutonomousInteractivePortal(InteractiveCase, HttpCase):
             self.assertEqual(history.status_code, 200)
             self.assertIn("80 / 100", history.text)
             self.assertNotIn("PRIVATE RUNTIME STATE", history.text)
+            # The former history page leads to the course page, whose chapter keeps the scores link.
             hub = self.url_open("/my/learning/%s/history" % member.id)
             self.assertEqual(hub.status_code, 200)
+            self.assertTrue(hub.url.endswith("/my/learning/%s" % member.id))
+            chapters = (
+                self.env["training.elearning.service"]
+                .with_user(self.learner)
+                ._chapters(member)
+            )
+            key = next(
+                c["key"] for c in chapters if slide.id in [i["id"] for i in c["items"]]
+            )
+            hub = self.url_open("/my/learning/%s?chapter=%s" % (member.id, key))
             self.assertIn(entry_url, hub.text)
             self.assertNotIn("PRIVATE RUNTIME STATE", hub.text)
             self.assertEqual(self.url_open("/my/learning-interactive/attempt/%s" % config["attempt"]).status_code, 404)

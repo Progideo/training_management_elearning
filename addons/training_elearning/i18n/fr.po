@@ -1012,3 +1012,39 @@ msgstr "%(done)s sur %(total)s terminé(s)"
 #: code:addons/training_elearning/models/path_service.py:0
 msgid "Open"
 msgstr "Ouvrir"
+
+#. module: training_elearning
+#: model:res.groups.privilege,name:training_elearning.privilege_elearning
+msgid "Training eLearning"
+msgstr "Formations en ligne"
+
+#. module: training_elearning
+#: model:res.groups.privilege,name:training_elearning.privilege_elearning_review
+msgid "Training eLearning Practical Review"
+msgstr "Correction des TP en ligne"
+
+#. module: training_elearning
+#: model:res.groups,name:training_elearning.group_elearning_author
+msgid "eLearning Author"
+msgstr "Auteur eLearning"
+
+#. module: training_elearning
+#: model:res.groups,name:training_elearning.group_elearning_manager
+msgid "eLearning Coordinator"
+msgstr "Coordinateur eLearning"
+
+#. module: training_elearning
+#: model:res.groups,name:training_elearning.group_elearning_reviewer
+msgid "eLearning Practical Reviewer"
+msgstr "Correcteur des TP en ligne"
+
+#. module: training_elearning
+#: model:res.groups,name:training_elearning.group_elearning_pedagogy_manager
+msgid "eLearning Pedagogical Coordinator"
+msgstr "Coordinateur pédagogique eLearning"
+
+#. module: training_elearning
+#: model:res.groups.privilege,placeholder:training_elearning.privilege_elearning
+#: model:res.groups.privilege,placeholder:training_elearning.privilege_elearning_review
+msgid "No"
+msgstr "Non"

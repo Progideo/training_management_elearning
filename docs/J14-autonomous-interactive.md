@@ -33,10 +33,11 @@ périmètre : extensions vidéo usuelles refusées à l’import, lecture média
 par la politique du lecteur. Les tentatives, états et événements ne sont pas des
 comptes pédagogiques concurrents du suivi natif.
 
-Un lien « Mon historique pédagogique » rend les preuves personnelles navigables
-après expiration : rendus et retours individuels autorisés, dates, scores formatifs,
-scores d’examens globaux et par thème. Ce chemin ne rouvre ni support, ni état
-interactif détaillé, ni question ou corrigé d’examen. Les dates sont présentées dans
+Après expiration, les chapitres de la page du cours restent navigables et chaque
+activité concernée garde un lien vers le rendu ou les scores de l’apprenant ; la
+page « Mon historique pédagogique » est retirée le 5 décembre 2026 et son adresse
+renvoie à la page du cours. Ce chemin ne rouvre ni support, ni état interactif
+détaillé, ni question ou corrigé d’examen. Les dates sont présentées dans
 le fuseau de l’utilisateur. L’ancienne assertion interdisant toute présence de
 `slide.channel` dans une base TM est remplacée par l’absence de dépendance croisée,
 conformément au cadrage du 3 novembre ; la séparation des acquis reste éprouvée.
@@ -58,6 +59,6 @@ du dépôt Training Management.
 4. Affecter le même paquet à TM et à un cours autonome : fichiers identiques,
    tentatives, autorisations et acquis distincts.
 5. Expirer l’accès : lecteur et fichiers fermés, scores et rendus personnels encore
-   accessibles depuis l’historique ; ni question ni corrigé dans la synthèse expirée.
+   accessibles depuis les chapitres du cours ; ni question ni corrigé après expiration.
 6. Mettre à jour : comparer événements, états, premières acquisitions et octets des
    fichiers. Les tests réellement exécutés et la composition sont consignés dans la PR.

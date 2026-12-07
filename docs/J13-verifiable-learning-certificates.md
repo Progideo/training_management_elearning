@@ -6,10 +6,12 @@ manuellement le document après acquisition des obligations du cours ou du parco
 Le refus du titulaire ne bloque jamais cet achèvement et aucun score ou achat ne
 provoque à lui seul une délivrance.
 
-Le titulaire prévisualise son nom et l’intitulé exacts, puis accepte explicitement
-l’enregistrement et la visibilité par lien. Décision, date et informations acceptées
-sont conservées. Une identité modifiée avant délivrance exige une nouvelle
-prévisualisation ; un refus peut être suivi d’une nouvelle acceptation. Le document
+Depuis le 5 décembre 2026, « Demander mon attestation » sur la page du cours (ou
+du parcours) délivre l’attestation quand les conditions sont réunies, sans étape
+d’aperçu ni d’accord : la demande vaut acceptation et reste enregistrée (décision,
+date, informations). Le téléchargement et la vérification publique (désactiver,
+réactiver) sont sur la page du cours. Avec Training Management, la liste séparée
+des attestations renvoie à « Mes formations » ; sans TM, elle reste. Le document
 précise qu’il atteste l’achèvement pédagogique et ne prouve ni présence, ni temps
 passé, ni certification officielle ou Qualiopi.
 
@@ -26,8 +28,8 @@ publique est autorisée. Un remplacement utilise une nouvelle acceptation, un no
 fichier et un nouvel identifiant ; l’ancien reste marqué remplacé, sans redirection.
 La désactivation publique, par le titulaire ou la coordination avec motif, affiche
 « Vérification indisponible » sans nom ni intitulé et ne retire pas la validité.
-La réactivation exige une nouvelle acceptation du titulaire et un document encore
-valide. Les copies déjà téléchargées ne peuvent pas être rappelées.
+La réactivation, demandée par le titulaire depuis la page du cours, exige un
+document encore valide. Les copies déjà téléchargées ne peuvent pas être rappelées.
 
 L’historique personnel conserve documents et décisions après expiration. Aucun PDF
 ou lien n’est partagé automatiquement avec l’entreprise. Les notifications natives
@@ -46,7 +48,7 @@ conservés lors des mises à jour, sans antidater d’historique.
 ## Recette
 
 1. Refuser une demande, terminer le cours, constater l’absence de délivrance
-   automatique ; accepter une nouvelle prévisualisation puis délivrer manuellement.
+   automatique ; demander l’attestation depuis la page du cours (délivrée sans aperçu).
 2. Télécharger le PDF avec le titulaire, vérifier nom, intitulé, référence et lien/QR ;
    refuser son téléchargement avec un autre compte ou une société étrangère.
 3. Désactiver la vérification : aucune identité publique ; réactiver avec nouvelle

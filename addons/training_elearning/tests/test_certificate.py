@@ -220,24 +220,29 @@ class TestLearningCertificatePortal(CertificateCase, HttpCase):
         self.assertEqual(
             self.url_open("/my/learning-certificates/prepare", data={"membership_id": member.id}).status_code, 400
         )
-        preview = self.url_open(
+        decided = self.url_open(
             "/my/learning-certificates/prepare", data={"membership_id": member.id, "csrf_token": token}
         )
-        self.assertEqual(preview.status_code, 200)
-        self.assertIn("Toute personne possédant ce lien", preview.text)
-        consent_id = int(preview.url.rstrip("/").rsplit("/", 1)[1])
-        decide = "/my/learning-certificates/consent/%s/decide" % consent_id
-        decided = self.url_open(decide, data={"decision": "accept", "csrf_token": token})
+        # No preview to accept: asking sends the certificate and returns to the course page.
         self.assertEqual(decided.status_code, 200)
-        consent = self.env["training.elearning.certificate.consent"].browse(consent_id)
-        # Issued on consent, without internal validation, and offered on the course page.
+        consent = self.env["training.elearning.certificate.consent"].search([("membership_id", "=", member.id)])
+        self.assertEqual(consent.state, "accepted")
+        # Issued without internal validation, and offered on the course page.
         document = consent.certificate_id
         self.assertTrue(document)
         self.assertEqual(consent.with_user(self.pedagogy)._issue(), document)
         own_url = "/my/learning-certificates/%s/file" % document.id
         self.assertTrue(decided.url.endswith("/my/learning/%s" % member.id))
         self.assertIn(own_url, decided.text)
-        self.assertIn("Télécharger mon attestation", decided.text)
+        disable_url = "/my/learning-certificates/%s/disable" % document.id
+        self.assertIn(disable_url, decided.text, "public verification is managed on the course page")
+        listing = self.url_open("/my/learning-certificates")
+        if "training.enrollment" in self.env:
+            self.assertTrue(listing.url.endswith("/my/trainings#courses_online"), "no separate list next to « My courses »")
+        else:
+            self.assertIn(own_url, listing.text)
+        former = self.url_open("/my/learning-certificates/consent/%s" % consent.id)
+        self.assertTrue(former.url.endswith("/my/learning/%s" % member.id), "former preview links lead to the course")
         pdf = self.url_open(own_url)
         self.assertEqual(pdf.status_code, 200)
         self.assertEqual(pdf.content, document.pdf.content)
@@ -261,12 +266,12 @@ class TestLearningCertificatePortal(CertificateCase, HttpCase):
         self.assertNotIn(self.learner.partner_id.email, public.text)
         self.assertNotIn("PRIVATE LESSON", public.text)
         self.authenticate(self.learner.login, self.learner.login)
-        own = self.url_open("/my/learning-certificates")
-        token = re.search(r'name="csrf_token" value="([^"]+)"', own.text).group(1)
-        self.assertEqual(
-            self.url_open("/my/learning-certificates/%s/disable" % document.id, data={"csrf_token": token}).status_code,
-            200,
-        )
+        source = self.url_open("/my/learning/%s" % member.id)
+        token = re.search(r'name="csrf_token" value="([^"]+)"', source.text).group(1)
+        disabled = self.url_open(disable_url, data={"csrf_token": token})
+        self.assertEqual(disabled.status_code, 200)
+        self.assertTrue(disabled.url.endswith("/my/learning/%s" % member.id))
+        self.assertIn('name="reactivation_id" value="%s"' % document.id, disabled.text)
         self.authenticate(None, None)
         unavailable = self.url_open(public_url)
         self.assertIn("Vérification indisponible", unavailable.text)

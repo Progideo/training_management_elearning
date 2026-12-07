@@ -183,9 +183,7 @@ class Reminder(models.Model):
                 "deadline": member.learning_ends_at
                 if item.kind not in ("invalidation", "resource_withdrawal")
                 else False,
-                "url": "/my/learning/%s/history" % member.id
-                if item.kind == "invalidation"
-                else "/my/learning/%s" % member.id,
+                "url": "/my/learning/%s" % member.id,
             }
         if item.kind == "path_start":
             activation = item.activation_id

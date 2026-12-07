@@ -3,7 +3,7 @@
     <t t-call="portal.portal_layout" additional_title.translate="Mes cours autonomes">
       <div class="container py-4">
         <h1>Mes cours autonomes</h1>
-        <p><a href="/my/learning-paths">Mes parcours autonomes</a> · <a href="/my/learning-certificates">Mes attestations eLearning</a></p>
+        <p><a href="/my/learning-paths">Mes parcours autonomes</a></p>
         <p t-if="not memberships">Aucun accès activé.</p>
         <ul>
           <li t-foreach="memberships" t-as="member">
@@ -88,6 +88,7 @@
                     <div class="flex-grow-1">
                       <a t-if="item['available']" t-att-href="item['url']" class="fw-bold" t-out="item['title']"/>
                       <strong t-else="" t-out="item['title']"/>
+                      <div t-foreach="item.get('entries') or []" t-as="entry" class="small"><a t-att-href="entry['url']"><t t-if="item['kind'] == 'task'">Mon rendu</t><t t-else="">Mes scores et tentatives</t></a><t t-if="entry['date']"> · <t t-out="entry['date']" t-options="{'widget': 'date'}"/></t></div>
                       <div class="small">
                         <t t-if="item['required']">Obligatoire</t><t t-else="">Facultatif</t>
                         <t t-if="item['status'].get('score') is not None"> · meilleur score <t t-out="round(item['status']['score'])"/> %</t>
@@ -119,9 +120,24 @@
               <t t-if="certificate">
                 <p class="small mb-0">Votre attestation est disponible.</p>
                 <a class="btn btn-primary align-self-start" t-att-href="'/my/learning-certificates/%s/file' % certificate.id">Télécharger mon attestation</a>
+                <t t-if="certificate.public_enabled">
+                  <p class="small mb-0">Vérification publique : active. Toute personne ayant le lien de vérification peut confirmer l’attestation.</p>
+                  <form method="post" t-att-action="'/my/learning-certificates/%s/disable' % certificate.id">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <button class="btn btn-link p-0 small" type="submit">Désactiver la vérification publique</button>
+                  </form>
+                </t>
+                <t t-else="">
+                  <p class="small mb-0">Vérification publique : désactivée.</p>
+                  <form method="post" action="/my/learning-certificates/prepare">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input type="hidden" name="reactivation_id" t-att-value="certificate.id"/>
+                    <button class="btn btn-link p-0 small" type="submit">Réactiver la vérification publique</button>
+                  </form>
+                </t>
               </t>
               <t t-else="">
-              <p class="small mb-0">Délivrée quand tous les chapitres sont terminés et l’évaluation finale réussie, après votre accord sur les informations affichées.</p>
+              <p class="small mb-0">Délivrée quand tous les chapitres sont terminés et l’évaluation finale réussie.</p>
               <form method="post" action="/my/learning-certificates/prepare">
                 <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                 <input type="hidden" name="membership_id" t-att-value="member.id"/>
@@ -129,7 +145,6 @@
               </form>
               </t>
             </section>
-            <p t-if="expired" class="small mb-0">Vos états et scores restent consultables dans <a t-att-href="'/my/learning/%s/history' % member.id">Mon historique pédagogique</a>.</p>
             <section t-if="contact_email" aria-labelledby="learning-help-title" class="o_learning_box p-3 d-flex flex-column gap-2">
               <h2 id="learning-help-title" class="h6 mb-0">Une question ?</h2>
               <p class="small mb-0">Votre message est envoyé à <t t-out="contact_email"/>.</p>

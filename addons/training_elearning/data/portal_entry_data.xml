@@ -15,7 +15,7 @@
         <field name="description">Attestations de vos cours en ligne</field>
         <field name="url">/my/learning-certificates</field>
         <field name="image" type="bytes" file="training_elearning/static/src/img/portal-learning-certificates.svg"/>
-        <field name="placeholder_count">training_learning_course_count</field>
+        <field name="placeholder_count">training_learning_certificate_count</field>
         <field name="sequence" eval="190"/>
     </record>
 </odoo>

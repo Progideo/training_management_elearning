@@ -11,7 +11,9 @@ du parcours) délivre l’attestation quand les conditions sont réunies, sans �
 d’aperçu ni d’accord : la demande vaut acceptation et reste enregistrée (décision,
 date, informations). Le téléchargement et la vérification publique (désactiver,
 réactiver) sont sur la page du cours ; pour l’attestation d’un parcours, sur la
-page du parcours, section « Mes attestations » (7 décembre 2026). Avec Training Management, la liste séparée
+page du parcours, section « Mes attestations » (7 décembre 2026). La page publique
+de vérification reprend le gabarit des pages annexes du catalogue (bandeau, cadres),
+avec les styles du thème mais sans en-tête ni script du site. Avec Training Management, la liste séparée
 des attestations renvoie à « Mes formations » ; sans TM, elle reste. Le document
 précise qu’il atteste l’achèvement pédagogique et ne prouve ni présence, ni temps
 passé, ni certification officielle ou Qualiopi.

@@ -87,5 +87,48 @@
     </div></div>
   </div>
 </t></template>
- <template id="certificate_verification" name="Minimal public learning certificate verification"><html><head><meta charset="utf-8"/><meta name="robots" content="noindex,nofollow,noarchive"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Vérification d’attestation</title><style>body {font-family: sans-serif; color: #23354b; margin: 2rem auto; padding: 1rem; max-width: 42rem; line-height: 1.6;} h1 {font-size: 1.7rem;} dd {margin-left: 0; margin-bottom: 1rem; overflow-wrap: anywhere;} dt {font-weight: bold;}</style></head><body><h1>Vérification d’attestation</h1><t t-if="verification"><dl><dt>Titulaire</dt><dd t-out="verification['holder_name']"/><dt>Formation ou parcours</dt><dd t-out="verification['title']"/><dt>Statut actuel</dt><dd><span t-if="verification['state'] == 'valid'">Valide</span><span t-elif="verification['state'] == 'withdrawn'">Retirée</span><span t-else="">Remplacée</span></dd></dl></t><p t-else="">Vérification indisponible</p></body></html></template>
+ <!-- Public verification: theme styles without the website scripts or trackers (7 December 2026). -->
+ <template id="certificate_verification" name="Minimal public learning certificate verification">
+  <t t-set="head">
+   <meta name="viewport" content="width=device-width, initial-scale=1"/>
+   <meta name="robots" content="noindex,nofollow,noarchive"/>
+   <t t-call-assets="web.assets_frontend" t-js="false"/>
+  </t>
+  <t t-call="web.layout" title.f="Vérification d’attestation" html_data="{'lang': 'fr'}" head="head">
+   <main id="wrap" class="o_training_public_form text-break">
+    <t t-if="verification">
+     <t t-set="state_label" t-value="{'valid': 'Attestation valide', 'withdrawn': 'Attestation retirée'}.get(verification['state'], 'Attestation remplacée')"/>
+     <t t-call="training_catalog.public_page_banner" kicker="'Vérification d’attestation'" title="state_label" lead="verification['title']"/>
+    </t>
+    <t t-else="">
+     <t t-call="training_catalog.public_page_banner" kicker="'Vérification d’attestation'" title="'Vérification indisponible'" lead="'Ce lien ne permet pas de confirmer une attestation.'"/>
+    </t>
+    <div class="container o_training_public_body">
+     <div class="row g-4 g-lg-5">
+      <div class="col-lg-8">
+       <section t-if="verification" class="o_training_public_block o_training_public_block_main" aria-labelledby="verification-title">
+        <h2 id="verification-title">Mentions de l’attestation</h2>
+        <dl class="row mb-0">
+         <dt class="col-sm-4">Titulaire</dt><dd class="col-sm-8 mb-3" t-out="verification['holder_name']"/>
+         <dt class="col-sm-4">Formation ou parcours</dt><dd class="col-sm-8 mb-3" t-out="verification['title']"/>
+         <dt class="col-sm-4">Statut actuel</dt>
+         <dd class="col-sm-8 mb-0"><span t-if="verification['state'] == 'valid'" class="o_training_public_status o_training_public_status_ok">Valide</span><span t-elif="verification['state'] == 'withdrawn'" class="o_training_public_status o_training_public_status_off">Retirée</span><span t-else="" class="o_training_public_status o_training_public_status_off">Remplacée</span></dd>
+        </dl>
+       </section>
+       <section t-else="" class="o_training_public_block" aria-labelledby="verification-title">
+        <h2 id="verification-title">Aucune attestation à afficher</h2>
+        <p class="mb-0">Le lien est incomplet, ou son titulaire a désactivé la vérification publique.</p>
+       </section>
+      </div>
+      <aside class="col-lg-4">
+       <section class="o_training_public_note" aria-labelledby="verification-note-title">
+        <h2 id="verification-note-title">Bon à savoir</h2>
+        <p class="small mb-0">L’attestation confirme l’achèvement pédagogique d’un cours ou d’un parcours en ligne. Elle ne prouve ni présence, ni temps passé, ni certification officielle.</p>
+       </section>
+      </aside>
+     </div>
+    </div>
+   </main>
+  </t>
+ </template>
 </odoo>

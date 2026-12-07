@@ -15,7 +15,7 @@
     </field>
   </record>
   <template id="course_resources_portal" inherit_id="training_elearning.course">
-    <xpath expr="//p[@t-if='expired']" position="after">
+    <xpath expr="//section[@t-if='contact_email']" position="before">
       <t t-set="resource_rows" t-value="request.env['training.elearning.resource.service']._rows(member.id)"/>
       <section t-if="resource_rows" aria-labelledby="learning-resources-title" class="o_learning_box p-3 d-flex flex-column gap-2">
         <h2 id="learning-resources-title" class="h6 mb-0">Ressources complémentaires</h2>

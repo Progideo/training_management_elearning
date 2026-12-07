@@ -89,6 +89,13 @@ class Portal(http.Controller):
                         except AccessError:
                             pass
                     item["url"] = service._activity_url(member, item)
+                    # After the access ends, the chapters still lead to the learner's own
+                    # work and scores (the separate history page was retired on 5 December 2026).
+                    item["entries"] = (
+                        [entry for entry in service._history_entries(member, item) if entry.get("url")]
+                        if not item["available"]
+                        else []
+                    )
             current = next((c for c in chapters if not c["done"] and not c["locked"]), chapters[-1] if chapters else None)
             shown = next((c for c in chapters if c["key"] == chapter and not c["locked"]), current)
             position = chapters.index(shown) if shown else 0
@@ -163,32 +170,13 @@ class Portal(http.Controller):
 
     @http.route("/my/learning/<int:membership_id>/history", type="http", auth="user", website=True, methods=["GET"])
     def history(self, membership_id, **kw):
+        # « My learning history » retired (5 December 2026): the learner finds every
+        # activity in the chapters of the course page, which stays open after the access ends.
         try:
-            data = request.env["training.elearning.service"]._history(membership_id)
-            tz = request.env.user.tz or "UTC"
-            for row in data["rows"]:
-                for key in ("acquired_at", "invalidated_at", "restored_at"):
-                    row[key] = (
-                        format_datetime(request.env, row[key], tz=tz, dt_format="d MMM y, HH:mm") if row[key] else False
-                    )
-                for entry in row["entries"]:
-                    entry["date"] = (
-                        format_datetime(request.env, entry["date"], tz=tz, dt_format="d MMM y, HH:mm")
-                        if entry["date"]
-                        else False
-                    )
-            return private(
-                request.render(
-                    "training_elearning.learning_history",
-                    {
-                        "history": data,
-                        "timezone": tz,
-                        "courses_url": "/my/trainings" if "training.enrollment" in request.env else "/my/learning",
-                    },
-                )
-            )
+            member = request.env["training.elearning.service"]._membership(membership_id, history=True)
         except (AccessError, MissingError):
             raise request.not_found() from None
+        return private(request.redirect("/my/learning/%s" % member.id, code=303))
 
     @staticmethod
     def _duration(hours):

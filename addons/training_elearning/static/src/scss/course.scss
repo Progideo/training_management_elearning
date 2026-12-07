@@ -100,3 +100,11 @@
     .o_learning_rows > li + li { border-top: 1px solid var(--border-color, #dee2e6); }
     .o_learning_quote { padding: .65rem .9rem; border-left: 4px solid var(--border-color, #dee2e6); background: var(--light, #f8f9fa); }
 }
+
+// A website container carries an empty clearfix ::before/::after. In a row flex
+// container with a gap, that empty item adds one gap before the content (24 px
+// with gap-4): the banner text no longer lines up with the page (5 December 2026).
+#wrap.o_learning_course .container.d-flex::before,
+#wrap.o_learning_course .container.d-flex::after,
+#wrap .o_learning_course .container.d-flex::before,
+#wrap .o_learning_course .container.d-flex::after { content: none; }

@@ -373,15 +373,13 @@ class TestAutonomousPortal(AutonomousCase, HttpCase):
         self.authenticate(self.learner.login, self.learner.login)
         history_url = "/my/learning/%s/history" % member.id
         with patch.object(fields.Datetime, "now", return_value=member.learning_ends_at + timedelta(seconds=1)):
+            # The history page was retired (5 December 2026): it leads to the course page.
             page = self.url_open(history_url)
             self.assertEqual(page.status_code, 200)
-            self.assertIn("Score global : 0 / 2", page.text)
-            self.assertIn("Score révisé : 2 / 2", page.text)
+            self.assertTrue(page.url.endswith("/my/learning/%s" % member.id))
             self.assertNotIn("PRIVATE REVISION REASON WITH PEDAGOGICAL DETAIL", page.text)
-            self.assertIn("Unclassified", page.text)
             self.assertNotIn("Fictional fixed choice", page.text)
             self.assertNotIn("PRIVATE FINAL CORRECTION", page.text)
-            self.assertNotIn(">Expected<", page.text)
             self.assertEqual(self.url_open("/my/learning-exams/%s" % attempt.id).status_code, 404)
         self.authenticate(self.other.login, self.other.login)
         self.assertEqual(self.url_open(history_url).status_code, 404)

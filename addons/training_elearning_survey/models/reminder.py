@@ -32,5 +32,5 @@ class Reminder(models.Model):
             "user": member.learning_user_id,
             "company": revision.company_id,
             "deadline": False,
-            "url": "/my/learning/%s/history" % member.id,
+            "url": "/my/learning/%s" % member.id,
         }

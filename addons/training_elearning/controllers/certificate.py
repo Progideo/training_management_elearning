@@ -13,9 +13,23 @@ def certificate_service():
     return request.env["training.elearning.certificate.service"]
 
 
+def origin(record):
+    """Course or path page of a certificate or consent: where the holder asked for it (5 December 2026)."""
+    record = record.sudo()
+    if record.membership_id:
+        return "/my/learning/%s" % record.membership_id.id
+    if record.registration_id:
+        return "/my/learning-paths/%s" % record.registration_id.id
+    return "/my/learning-certificates"
+
+
 class CertificatePortal(http.Controller):
     @http.route("/my/learning-certificates", type="http", auth="user", website=True, methods=["GET"])
     def workspace(self, **kw):
+        if "training.enrollment" in request.env:
+            # With Training Management, certificates stay in each course page (5 December 2026):
+            # no separate list next to « My courses ».
+            return request.redirect("/my/trainings#courses_online", code=303)
         documents = certificate_service()._list()
         for document in documents:
             document["issued_at"] = format_datetime(request.env, document["issued_at"], tz=request.env.user.tz or "UTC")
@@ -36,13 +50,16 @@ class CertificatePortal(http.Controller):
             consent = certificate_service()._prepare(
                 **{key: int(post.get(key) or 0) for key in ("membership_id", "registration_id", "reactivation_id")}
             )
-            return private(request.redirect("/my/learning-certificates/consent/%s" % consent.id))
+            # No preview to accept (29 November 2026): asking sends the certificate
+            # when the conditions are met, and returns to the page it was asked from.
+            certificate_service()._own_consent(consent.id)._decide(True)
+            return private(request.redirect(origin(consent), code=303))
         except (AccessError, MissingError):
             raise request.not_found() from None
-        except (ValueError, ValidationError):
+        except (ValueError, ValidationError, LockError):
             return private(
                 request.make_response(
-                    "La prévisualisation ne peut pas être préparée. Actualisez votre espace.", status=400
+                    "L’attestation ne peut pas être délivrée. Actualisez la page du cours.", status=400
                 )
             )
 
@@ -51,11 +68,8 @@ class CertificatePortal(http.Controller):
     )
     def preview(self, consent_id, **kw):
         try:
-            return private(
-                request.render(
-                    "training_elearning.certificate_consent", {"preview": certificate_service()._preview(consent_id)}
-                )
-            )
+            # Former preview links lead to the course or path page, where the certificate is.
+            return private(request.redirect(origin(certificate_service()._own_consent(consent_id)), code=303))
         except (AccessError, MissingError):
             raise request.not_found() from None
 
@@ -125,10 +139,9 @@ class CertificatePortal(http.Controller):
     )
     def disable(self, document_id, **post):
         try:
-            certificate_service()._own_document(document_id)._disable_public(
-                "Holder requested public verification deactivation", owner=True
-            )
-            return private(request.redirect("/my/learning-certificates"))
+            document = certificate_service()._own_document(document_id)
+            document._disable_public("Holder requested public verification deactivation", owner=True)
+            return private(request.redirect(origin(document), code=303))
         except (AccessError, MissingError):
             raise request.not_found() from None
 

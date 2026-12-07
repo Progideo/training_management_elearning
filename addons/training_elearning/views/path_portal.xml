@@ -54,10 +54,27 @@
          <span t-else="" class="small fw-bold text-muted">À venir</span>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-3 py-3 border-top">
-         <div class="flex-grow-1"><strong>Attestation du parcours</strong>
+         <div class="flex-grow-1" style="flex-basis:16rem"><strong>Attestation du parcours</strong>
           <div class="small"><t t-if="path['certificate']">Délivrée le <t t-out="path['certificate']['date']"/></t><t t-elif="path['complete']">Parcours terminé : vous pouvez la demander.</t><t t-else="">Disponible quand tous les modules obligatoires sont terminés</t></div>
+          <t t-if="path['certificate']">
+           <t t-if="path['certificate']['public']">
+            <div class="small">Vérification publique : active. Toute personne ayant le lien de vérification peut confirmer l’attestation.</div>
+            <form method="post" t-att-action="'/my/learning-certificates/%s/disable' % path['certificate']['id']">
+             <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+             <button class="btn btn-link p-0 small" type="submit">Désactiver la vérification publique</button>
+            </form>
+           </t>
+           <t t-else="">
+            <div class="small">Vérification publique : désactivée.</div>
+            <form method="post" action="/my/learning-certificates/prepare">
+             <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+             <input type="hidden" name="reactivation_id" t-att-value="path['certificate']['id']"/>
+             <button class="btn btn-link p-0 small" type="submit">Réactiver la vérification publique</button>
+            </form>
+           </t>
+          </t>
          </div>
-         <a t-if="path['certificate']" t-att-href="path['certificate']['url']" class="btn btn-outline-primary rounded-0">Télécharger</a>
+         <a t-if="path['certificate']" t-att-href="path['certificate']['url']" class="btn btn-outline-primary rounded-0 align-self-start">Télécharger</a>
          <form t-elif="path['complete']" method="post" action="/my/learning-certificates/prepare">
           <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
           <input type="hidden" name="registration_id" t-att-value="path['id']"/>

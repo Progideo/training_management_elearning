@@ -278,6 +278,33 @@ class TestLearningCertificatePortal(CertificateCase, HttpCase):
         self.assertNotIn(document.holder_name, unavailable.text)
         self.assertNotIn(document.title, unavailable.text)
 
+    def test_http_path_certificate_verification_is_managed_on_the_path_page(self):
+        import re
+
+        first, a = self.edition("Fictional verified path first")
+        path = self.path([(first, True)])
+        registration = self.activation(path).registration_id
+        self.env["training.elearning.service"].with_user(self.learner)._declare(registration._member(first.id).id, a.id)
+        document = self.consent(registration=registration).with_user(self.pedagogy)._issue()
+        self.assertTrue(document.public_enabled)
+        page_url = "/my/learning-paths/%s" % registration.id
+        disable_url = "/my/learning-certificates/%s/disable" % document.id
+        self.authenticate(self.learner.login, self.learner.login)
+        page = self.url_open(page_url)
+        # With Training Management the certificate list redirects: the path page is the only place (7 December 2026).
+        self.assertIn(disable_url, page.text)
+        token = re.search(r'name="csrf_token" value="([^"]+)"', page.text).group(1)
+        disabled = self.url_open(disable_url, data={"csrf_token": token})
+        self.assertTrue(disabled.url.endswith(page_url))
+        self.assertFalse(document.public_enabled)
+        self.assertIn('name="reactivation_id" value="%s"' % document.id, disabled.text)
+        reactivated = self.url_open(
+            "/my/learning-certificates/prepare", data={"reactivation_id": document.id, "csrf_token": token}
+        )
+        self.assertTrue(reactivated.url.endswith(page_url))
+        self.assertTrue(document.public_enabled)
+        self.assertIn(disable_url, reactivated.text)
+
 
 @tagged("post_install", "-at_install")
 class TestLearningCertificateNotices(CertificateCase):

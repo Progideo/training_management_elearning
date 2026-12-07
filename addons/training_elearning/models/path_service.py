@@ -205,8 +205,12 @@ class PathPage(models.AbstractModel):
             # Modules open in order only when a course requires the previous one.
             "ordered": any(row.get("prerequisites") for row in data["summary"]["rows"]),
             "certificate": {
+                "id": path_certificate.id,
                 "url": "/my/learning-certificates/%s/file" % path_certificate.id,
                 "date": format_datetime(env, path_certificate.issued_at, tz=tz, dt_format="d MMMM y"),
+                # Public verification is managed here: with Training Management there is no
+                # separate certificate list any more (7 December 2026).
+                "public": path_certificate.public_enabled,
             }
             if path_certificate
             else False,

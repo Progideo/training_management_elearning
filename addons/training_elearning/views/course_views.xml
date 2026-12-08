@@ -133,6 +133,17 @@
     <field name="act_window_id" ref="member_action" />
   </record>
   <menuitem id="learning_root" name="Apprentissage autonome" sequence="60" groups="training_elearning.group_elearning_author,training_elearning.group_elearning_reviewer" />
-  <menuitem id="learning_courses" name="Cours autonomes" parent="learning_root" action="course_action" groups="training_elearning.group_elearning_author" />
-  <menuitem id="learning_members" name="Accès apprenants" parent="learning_root" action="member_action" groups="training_elearning.group_elearning_manager" />
+  <!-- Sections of the application, by kind of work (UX review, 8 December 2026). -->
+  <menuitem id="learning_content" name="Contenus" parent="learning_root" sequence="10"/>
+  <menuitem id="learning_learners" name="Apprenants" parent="learning_root" sequence="20"/>
+  <menuitem id="learning_followup" name="Suivi" parent="learning_root" sequence="30"/>
+  <menuitem id="learning_configuration" name="Configuration" parent="learning_root" sequence="90"/>
+  <menuitem id="learning_technical" name="Technique" parent="learning_configuration" sequence="99"/>
+  <menuitem id="learning_courses" name="Cours autonomes" parent="learning_content" action="course_action" groups="training_elearning.group_elearning_author" sequence="10"/>
+  <menuitem id="learning_members" name="Accès apprenants" parent="learning_learners" action="member_action" groups="training_elearning.group_elearning_manager" sequence="10"/>
+  <!-- Teams work in « Apprentissage autonome »; the standard eLearning application is kept
+       for administrators (decision of 8 December 2026). -->
+  <record id="website_slides.website_slides_menu_root" model="ir.ui.menu">
+    <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]"/>
+  </record>
 </odoo>

@@ -3,12 +3,12 @@
   "odoo_image": "odoo@sha256:61e3c71b0503c5f658e604c3e340bede20b97d05f726179fa006eae50a32fd23",
   "training_management": {
     "repository": "Progideo/training_management",
-    "commit": "75f46ef064cf124992118b726a11d5f27b9217e8"
+    "commit": "a94e7b6587f7ef32f738b72e08f553e768048ccd"
   },
   "autonomous_addons": {
-    "training_elearning": "20.0.1.23.1",
+    "training_elearning": "20.0.1.24.0",
     "training_elearning_survey": "20.0.1.8.2",
-    "training_elearning_sale": "20.0.1.13.1"
+    "training_elearning_sale": "20.0.1.13.2"
   },
   "previous_elearning_commit": "6d6b9609801eaae6a53babefd941d457367d0243",
   "required_tm_interactive_addons": [
@@ -17,7 +17,7 @@
     "training_management",
     "training_management_survey"
   ],
-  "tm_interactive_version": "20.0.3.6.0",
+  "tm_interactive_version": "20.0.3.6.1",
   "module_relocation_baseline": {
     "tm_commit": "a56ab67f957e519b61d7c7263fe45bfb2b11d293",
     "elearning_commit": "5a01ff5bacdf56c6dcd8b4115774d6cbd9bf2a2b"

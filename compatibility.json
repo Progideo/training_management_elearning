@@ -6,9 +6,9 @@
     "commit": "75f46ef064cf124992118b726a11d5f27b9217e8"
   },
   "autonomous_addons": {
-    "training_elearning": "20.0.1.23.1",
+    "training_elearning": "20.0.1.24.0",
     "training_elearning_survey": "20.0.1.8.2",
-    "training_elearning_sale": "20.0.1.13.1"
+    "training_elearning_sale": "20.0.1.13.2"
   },
   "previous_elearning_commit": "6d6b9609801eaae6a53babefd941d457367d0243",
   "required_tm_interactive_addons": [

@@ -20,6 +20,7 @@
           <div class="o_learning_meter" role="img" t-attf-aria-label="#{purchase['allocated']} sièges attribués sur #{purchase['quantity']}"><div t-attf-style="width: #{purchase['seats_percent']}%"/></div>
           <span class="small"><strong t-out="purchase['allocated']"/> attribué(s) sur <t t-out="purchase['quantity']"/> · <strong t-out="purchase['remaining']"/> disponible(s)</span>
           <span class="small">Fin du mandat : <t t-out="purchase['valid_until']"/></span>
+          <span class="small text-muted">Le mandat fixe jusqu’à quand vous suivez et attribuez les sièges. Chaque siège ouvre sa propre période financée, qui peut se poursuivre après la fin du mandat.</span>
         </div>
       </div></div>
     </section>
@@ -28,6 +29,7 @@
         <div class="col-lg-8 d-flex flex-column gap-4">
           <section class="o_learning_box p-3" aria-labelledby="purchase-people">
             <h2 id="purchase-people" class="h4">Bénéficiaires</h2>
+            <div t-if="request.params.get('assign_error')" class="alert alert-warning rounded-0" role="alert">L’attribution n’a pas pu être finalisée : la place est peut-être déjà attribuée ou n’est plus disponible. Vérifiez la liste ci-dessous.</div>
             <p t-if="not purchase['rows']" class="mb-0">Aucun siège attribué pour le moment.</p>
             <div t-else="" class="table-responsive"><table class="table align-middle mb-0">
               <thead><tr><th scope="col">Bénéficiaire</th><th scope="col">Période financée</th><th scope="col">Accès</th><th scope="col">Progression</th><th scope="col">Achèvement</th><th scope="col">À noter</th></tr></thead>

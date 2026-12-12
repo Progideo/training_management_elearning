@@ -66,12 +66,8 @@ class CompanyPortal(http.Controller):
         except (AccessError, MissingError):
             raise request.not_found() from None
         except (ValueError, ValidationError, LockError):
-            return private(
-                request.make_response(
-                    "L’attribution ne peut pas être finalisée. Actualisez cette page ou contactez la coordination.",
-                    status=400,
-                )
-            )
+            # #71: back to the purchase with a message, instead of a raw error page.
+            return private(request.redirect("/my/learning-purchases/%s?assign_error=1" % mandate_id))
 
 
 from odoo.addons.portal.controllers.portal import CustomerPortal  # noqa: E402

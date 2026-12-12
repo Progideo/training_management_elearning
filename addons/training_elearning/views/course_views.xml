@@ -57,6 +57,7 @@
                     <field name="binary_content" filename="learning_filename" invisible="slide_category != 'document'" />
                     <field name="video_url" invisible="slide_category != 'video'" />
                     <field name="learning_public_video" invisible="slide_category != 'video'" />
+                    <field name="learning_video_file" filename="learning_filename" invisible="slide_category != 'video'" />
                   </group>
                 </form>
               </field>

@@ -5,6 +5,10 @@ import re
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 from odoo.tools import is_html_empty
+from odoo.tools.mimetypes import guess_mimetype
+
+# #98: local video files played in the private space.
+LOCAL_VIDEO_TYPES = ("video/mp4", "video/webm", "video/ogg")
 
 
 class Course(models.Model):
@@ -100,6 +104,18 @@ class Slide(models.Model):
     )
     learning_filename = fields.Char()
     learning_public_video = fields.Boolean(string="Intentionally Public Video")
+    learning_video_file = fields.Binary(string="Video File", attachment=True)
+
+    @api.private
+    def _learning_video_mimetype(self):
+        """Type of the local video file when it is one the private player accepts."""
+        self.ensure_one()
+        data = self.sudo().learning_video_file
+        if not data:
+            return False
+        content = data.content if hasattr(data, "content") else data
+        mimetype = guess_mimetype(content[:1024] if isinstance(content, bytes) else b"")
+        return mimetype if mimetype in LOCAL_VIDEO_TYPES else False
 
     @api.private
     def _learning_supported(self):
@@ -112,6 +128,8 @@ class Slide(models.Model):
             return self.source_type == "local_file" and bool(
                 self.binary_content and self._get_completion_time_pdf(self.binary_content.content)
             )
+        if self.slide_category == "video" and self.learning_video_file:
+            return bool(self._learning_video_mimetype())
         if self.slide_category == "video":
             return bool(
                 self.learning_public_video

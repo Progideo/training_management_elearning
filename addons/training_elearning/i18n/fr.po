@@ -1048,3 +1048,8 @@ msgstr "Coordinateur pédagogique eLearning"
 #: model:res.groups.privilege,placeholder:training_elearning.privilege_elearning_review
 msgid "No"
 msgstr "Non"
+
+#. module: training_elearning
+#: model:ir.model.fields,field_description:training_elearning.field_slide_slide__learning_video_file
+msgid "Video File"
+msgstr "Fichier vidéo"

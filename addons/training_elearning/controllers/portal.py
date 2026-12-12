@@ -272,8 +272,10 @@ class Portal(http.Controller):
             member, slide, item = service._activity(membership_id, slide_id)
             if item["kind"] not in ("article", "pdf", "video"):
                 raise request.not_found()
-            video = False
-            if item["kind"] == "video":
+            video = local_video = False
+            if item["kind"] == "video" and slide._learning_video_mimetype():
+                local_video = "/my/learning/%s/activities/%s/video" % (member.id, slide.id)
+            elif item["kind"] == "video":
                 if slide.video_source_type == "youtube" and re.fullmatch(r"[A-Za-z0-9_-]+", slide.youtube_id or ""):
                     video = "https://www.youtube-nocookie.com/embed/%s" % slide.youtube_id
                 elif slide.video_source_type == "vimeo" and re.fullmatch(r"\d+", slide.vimeo_id or ""):
@@ -288,6 +290,7 @@ class Portal(http.Controller):
                         "item": item,
                         "content": article_content(slide, member.id) if item["kind"] == "article" else False,
                         "video": video,
+                        "local_video": local_video,
                         "video_host": "YouTube" if slide.video_source_type == "youtube" else "Vimeo",
                         "about": html_sanitize(slide.description)
                         if item["kind"] == "video" and not is_html_empty(slide.description)
@@ -334,6 +337,25 @@ class Portal(http.Controller):
                         ("Content-Type", "application/pdf"),
                         ("Content-Disposition", content_disposition(slide.learning_filename or "%s.pdf" % slide.name)),
                     ],
+                )
+            )
+        except (AccessError, MissingError):
+            raise request.not_found() from None
+
+    @http.route(
+        "/my/learning/<int:membership_id>/activities/<int:slide_id>/video", type="http", auth="user", methods=["GET"]
+    )
+    def local_video(self, membership_id, slide_id, **kw):
+        # #98: a local video file, read only through the private access of its learner.
+        try:
+            _member, slide, item = request.env["training.elearning.service"]._activity(membership_id, slide_id)
+            mimetype = slide._learning_video_mimetype() if item["kind"] == "video" else False
+            if not mimetype:
+                raise request.not_found()
+            return private(
+                request.make_response(
+                    slide.sudo().learning_video_file.content,
+                    headers=[("Content-Type", mimetype), ("Content-Disposition", "inline")],
                 )
             )
         except (AccessError, MissingError):

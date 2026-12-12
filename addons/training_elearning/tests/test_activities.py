@@ -329,6 +329,41 @@ class TestNativeLessonPortal(LessonCase, HttpCase):
         self.authenticate(self.other.login, self.other.login)
         self.assertEqual(self.url_open(path).status_code, 404)
 
+    def test_local_video_file_is_played_privately(self):
+        # #98: a video file stored with the course, played only by its learners.
+        from lxml import html
+
+        course = self.course()
+        mp4 = b"\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom" + b"\x00" * 256
+        slide = (
+            self.env["slide.slide"]
+            .with_user(self.manager)
+            .with_context(website_slides_skip_fetch_metadata=True)
+            .create(
+                {
+                    "name": "Fictional local video",
+                    "channel_id": course.id,
+                    "slide_category": "video",
+                    "learning_video_file": BinaryBytes(mp4),
+                    "learning_filename": "fictional.mp4",
+                    "is_published": True,
+                }
+            )
+        )
+        self.assertTrue(slide._learning_supported())
+        course.action_learning_publish()
+        member = self.member(course)
+        self.authenticate(self.learner.login, self.learner.login)
+        path = "/my/learning/%s/activities/%s" % (member.id, slide.id)
+        page = html.fromstring(self.url_open(path).content)
+        player = page.xpath("//section[@aria-label='Lecteur vidéo']//video")[0]
+        self.assertEqual(player.get("src"), path + "/video")
+        video = self.url_open(path + "/video")
+        self.assertEqual((video.status_code, video.headers["Content-Type"]), (200, "video/mp4"))
+        self.assertEqual(video.content, mp4)
+        self.authenticate(self.other.login, self.other.login)
+        self.assertEqual(self.url_open(path + "/video").status_code, 404)
+
     def test_article_images_are_owned_sanitized_and_not_bearer_links(self):
         course = self.course()
         slide = self.article(course)

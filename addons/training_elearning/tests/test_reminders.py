@@ -84,6 +84,18 @@ class TestScopedReminders(HumanCase):
         self.assertFalse(reminders._enqueue("course_end", member, offset=7)._allowed())
         self.assertTrue(reminders._enqueue("course_end", member, offset=5)._allowed())
 
+    def test_no_end_notice_when_the_access_is_shorter_than_the_notice(self):
+        # #73: a 30-day access with a 30-day notice gets no notice right after it opens.
+        course = self.course()
+        self.article(course)
+        course.action_learning_publish()
+        member = self.member(course)
+        reminders = self.env["training.elearning.reminder"]
+        now = fields.Datetime.now()
+        member.action_learning_activate(now + timedelta(days=30, minutes=5), self.learner.id, "Fictional month")
+        self.assertFalse(reminders._enqueue("course_end", member, offset=30))
+        self.assertTrue(reminders._enqueue("course_end", member, offset=7))
+
     def test_working_day_warning_and_single_future_overdue_alert(self):
         _course, slide, _task, member = self.human()
         row = self.deposit(member, slide)

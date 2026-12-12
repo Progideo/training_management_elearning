@@ -26,6 +26,8 @@
               <div class="d-flex flex-wrap gap-2">
                 <span t-if="expired" class="badge rounded-0 text-bg-secondary">Accès terminé</span>
                 <span t-elif="progress['complete']" class="badge rounded-0 text-bg-success">Terminé</span>
+                <!-- #74/#79: the same status as the list of my courses. -->
+                <span t-elif="not page_percentage" class="badge rounded-0 text-bg-secondary">Pas commencé</span>
                 <span t-else="" class="badge rounded-0 text-bg-primary">En cours</span>
                 <span t-if="path" class="badge rounded-0 text-bg-warning"><t t-out="path['name']"/> · module <t t-out="path['index']"/> sur <t t-out="path['count']"/></span>
               </div>
@@ -230,11 +232,12 @@
 
             <t t-if="item['kind'] == 'video'">
               <section aria-label="Lecteur vidéo" class="d-flex flex-column gap-2">
-                <div t-if="video" class="ratio ratio-16x9">
+                <video t-if="local_video" t-att-src="local_video" controls="controls" preload="metadata" class="w-100" t-att-title="'Vidéo : %s' % item['title']"/>
+                <div t-elif="video" class="ratio ratio-16x9">
                   <iframe t-att-src="video" t-att-title="'Vidéo : %s' % item['title']" referrerpolicy="strict-origin" sandbox="allow-scripts allow-same-origin allow-presentation" allowfullscreen="allowfullscreen"/>
                 </div>
                 <p t-else="" class="mb-0">Cette vidéo est indisponible.</p>
-                <p class="small mb-0">Vidéo publique hébergée sur <t t-out="video_host"/> : sa lecture se fait chez <t t-out="video_host"/>, selon ses conditions.</p>
+                <p t-if="not local_video" class="small mb-0">Vidéo publique hébergée sur <t t-out="video_host"/> : sa lecture se fait chez <t t-out="video_host"/>, selon ses conditions.</p>
               </section>
               <section t-if="about" aria-labelledby="learning-about-title" class="d-flex flex-column gap-1">
                 <h2 id="learning-about-title" class="h5 mb-0">Pourquoi la regarder</h2>

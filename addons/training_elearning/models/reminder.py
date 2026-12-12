@@ -311,6 +311,10 @@ class Reminder(models.Model):
         # No catch-up: a new source or new policy cannot create an already-due reminder.
         if (offset or kind == "review_late") and due <= now:
             return False
+        # #73: an advance notice due within a day of its source (an access shorter than the
+        # notice period, for instance) would arrive as soon as the access opens: none is sent.
+        if offset and kind == "course_end" and due <= now + timedelta(days=1):
+            return False
         user, company = target["user"], target["company"]
         key = "%s:%s:%s:%s:%s:%s:%s" % (
             kind,

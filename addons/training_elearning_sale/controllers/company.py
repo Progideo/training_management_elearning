@@ -30,8 +30,7 @@ def presentation(data, page=False):
         summary = row.get("summary", {})
         if summary.get("completed_at"):
             summary["completed_at"] = format_datetime(
-                request.env, fields.Datetime.to_datetime(summary["completed_at"]), tz=request.env.user.tz or "UTC"
-            )
+                request.env, fields.Datetime.to_datetime(summary["completed_at"]), tz=request.env.user.tz or "UTC", dt_format="short")
     data["timezone"] = request.env.user.tz or "UTC"
     tm = "training.enrollment" in request.env
     data["courses_url"] = "/my/trainings#courses_company" if tm else "/my/learning-purchases"
@@ -127,7 +126,7 @@ class PurchaseReportExport(http.Controller):
             summary = row.get("summary", {})
             values = [
                 data["reference"],
-                format_datetime(request.env, fields.Datetime.now(), tz=request.env.user.tz or "UTC"),
+                format_datetime(request.env, fields.Datetime.now(), tz=request.env.user.tz or "UTC", dt_format="short"),
                 data["timezone"],
                 row["beneficiary"],
                 row["start"],

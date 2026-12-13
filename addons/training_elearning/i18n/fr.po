@@ -432,7 +432,9 @@ msgid "Required"
 msgstr "Obligatoire"
 
 #. module: training_elearning
+#. odoo-python
 #: model:ir.model.fields,field_description:training_elearning.field_training_elearning_review_wizard_line__satisfied
+#: code:addons/training_elearning/models/review_queue.py:0
 msgid "Satisfied"
 msgstr "Satisfait"
 
@@ -603,6 +605,7 @@ msgid "Published Learner Feedback"
 msgstr "Retour individuel publié"
 
 #. module: training_elearning
+#. odoo-python
 #: code:addons/training_elearning/models/acquisition.py:0
 msgid "Invalidate an acquisition"
 msgstr "Invalider un acquis"

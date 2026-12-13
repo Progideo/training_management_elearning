@@ -17,7 +17,7 @@
     "training_management",
     "training_management_survey"
   ],
-  "tm_interactive_version": "20.0.3.6.1",
+  "tm_interactive_version": "20.0.3.6.2",
   "module_relocation_baseline": {
     "tm_commit": "a56ab67f957e519b61d7c7263fe45bfb2b11d293",
     "elearning_commit": "5a01ff5bacdf56c6dcd8b4115774d6cbd9bf2a2b"

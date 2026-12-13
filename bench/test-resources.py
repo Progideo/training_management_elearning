@@ -9,7 +9,7 @@ import time
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
-IMAGE = "odoo@sha256:61e3c71b0503c5f658e604c3e340bede20b97d05f726179fa006eae50a32fd23"
+IMAGE = "odoo@sha256:d6055b1c76fab523e9e441c8ce89d8392c634a18f28f604ad4b4d89c9dcff11b"
 POSTGRES = "postgres@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336"
 TAGS = "/training_elearning_resources,/training_elearning:TestNativeLessons,/training_elearning:TestNativeLessonPortal,/training_elearning:TestActivityAvailability,-/web"
 

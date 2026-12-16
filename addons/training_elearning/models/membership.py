@@ -22,6 +22,10 @@ class Membership(models.Model):
     # Native "Course finished" karma actually credited to the learner, to withdraw it exactly
     # (lost completion, deleted dossier) even if the course setting changes afterwards.
     learning_karma_granted = fields.Integer(readonly=True, copy=False, groups="base.group_system")
+    # Every chapter open, whatever the progress: an access converted from a platform that
+    # did not order chapters and whose progress was not imported (16 December 2026).
+    learning_free_chapters = fields.Boolean(readonly=True, copy=False)
+    learning_free_chapters_reason = fields.Char(readonly=True, copy=False)
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -208,6 +212,15 @@ class Membership(models.Model):
             }
         )
         return self._learning_store({"learning_state": state, "learning_access_log": log})
+
+    def action_learning_open_chapters(self, reason=None):
+        """Open every chapter of these accesses, for good, with the decision recorded."""
+        if not (reason or "").strip():
+            raise ValidationError(self.env._("Provide an access change reason."))
+        for member in self:
+            member.channel_id._learning_staff(manager=True)
+        self._learning_store({"learning_free_chapters": True, "learning_free_chapters_reason": reason.strip()})
+        return True
 
     def action_learning_suspend(self, reason=None):
         return self._learning_stop("suspended", reason)

@@ -669,6 +669,16 @@ msgid "Learning Karma Granted"
 msgstr "Karma de fin de cours attribué"
 
 #. module: training_elearning
+#: model:ir.model.fields,field_description:training_elearning.field_slide_channel_partner__learning_free_chapters
+msgid "Learning Free Chapters"
+msgstr "Tous les chapitres ouverts"
+
+#. module: training_elearning
+#: model:ir.model.fields,field_description:training_elearning.field_slide_channel_partner__learning_free_chapters_reason
+msgid "Learning Free Chapters Reason"
+msgstr "Motif d'ouverture de tous les chapitres"
+
+#. module: training_elearning
 #: model:mail.template,body_html:training_elearning.path_activation_notice
 msgid ""
 "<div><p t-if=\"object.item_id\">A consultation period is authorized for a "

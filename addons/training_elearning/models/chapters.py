@@ -3,7 +3,7 @@
 A chapter is a section of the course (``slide.slide`` category). It is done when its
 lessons are consulted and its practical work and exercises are done, whatever the
 score: a submitted practical work counts even before its correction. A chapter opens
-when the previous ones are done. The exams of the last chapter form a final step,
+when the previous ones are done, unless the access keeps every chapter open. The exams of the last chapter form a final step,
 open once every chapter is done.
 """
 
@@ -67,7 +67,9 @@ class Service(models.AbstractModel):
             if not last["items"]:
                 chapters.pop()
         result = []
+        # A converted access keeps every chapter open (16 December 2026).
         opened = True
+        free = member.sudo().learning_free_chapters
         for index, chapter in enumerate(chapters, start=1):
             done = all(i["done"] for i in chapter["items"])
             result.append(
@@ -77,7 +79,7 @@ class Service(models.AbstractModel):
                     "name": chapter["name"],
                     "items": chapter["items"],
                     "done": done,
-                    "locked": not opened,
+                    "locked": not (opened or free),
                     "final": False,
                 }
             )
@@ -90,7 +92,7 @@ class Service(models.AbstractModel):
                     "name": "",
                     "items": final,
                     "done": all(i["done"] for i in final),
-                    "locked": not opened,
+                    "locked": not (opened or free),
                     "final": True,
                 }
             )

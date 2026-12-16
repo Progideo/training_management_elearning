@@ -1,6 +1,6 @@
 """Chapters of an autonomous course: sections completed in order, with a guide."""
 
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import HttpCase, tagged
 
 from .test_activities import LessonCase
@@ -38,6 +38,23 @@ class TestChapters(ChapterCase):
         service._declare(member.id, first.id)
         self.assertEqual([c["locked"] for c in service._chapters(member)], [False, False])
         self.assertEqual(service._activity(member.id, second.id)[1], second)
+
+    def test_converted_access_keeps_every_chapter_open(self):
+        _course, _first, second, member = self.chaptered()
+        member.with_user(self.manager).action_learning_open_chapters("Fictional converted access")
+        self.assertTrue(member.learning_free_chapters)
+        service = self.env["training.elearning.service"].with_user(self.learner)
+        self.assertEqual([c["locked"] for c in service._chapters(member)], [False, False])
+        self.assertEqual(service._activity(member.id, second.id)[1], second)
+        self.assertEqual(service._chapter_progress(member), 0, "opening chapters completes nothing")
+
+    def test_opening_chapters_requires_a_reason_and_a_manager(self):
+        _course, _first, _second, member = self.chaptered()
+        with self.assertRaises(ValidationError):
+            member.with_user(self.manager).action_learning_open_chapters(" ")
+        with self.assertRaises(AccessError):
+            member.with_user(self.learner).action_learning_open_chapters("Fictional reason")
+        self.assertFalse(member.learning_free_chapters)
 
     def test_course_without_sections_keeps_one_open_chapter(self):
         course = self.course()

@@ -59,7 +59,9 @@ class Product(models.Model):
             if course_id:
                 course = self.env["slide.channel"].browse(course_id)
                 course._learning_staff(manager=True)
-                vals.setdefault("company_id", course.learning_company_id.id)
+                # The product form sends company_id=False: an empty value takes the course company.
+                if not vals.get("company_id"):
+                    vals["company_id"] = course.learning_company_id.id
                 vals.setdefault("learning_review_days", course.learning_review_days)
                 vals.setdefault("learning_revision_days", course.learning_revision_days)
         return super().create(vals_list)

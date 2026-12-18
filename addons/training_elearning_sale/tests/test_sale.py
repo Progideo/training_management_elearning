@@ -144,6 +144,24 @@ class TestAutonomousSales(SalesCase):
         with self.assertRaises(ValidationError):
             retired_order.action_confirm()
 
+    def test_offer_from_product_form_with_empty_company_takes_course_company(self):
+        """eLearning #124: the product form sends company_id=False with the course."""
+        course, _slide, _product = self.offer()
+        template = (
+            self.env["product.template"]
+            .with_user(self.manager)
+            .create(
+                {
+                    "name": "Fictional seat created from the product form",
+                    "type": "service",
+                    "list_price": 100,
+                    "company_id": False,
+                    "learning_channel_id": course.id,
+                }
+            )
+        )
+        self.assertEqual(template.company_id, course.learning_company_id)
+
     def test_confirmation_authorization_named_access_and_frozen_contract(self):
         course, slide, product = self.offer()
         order, line = self.order(product, 2)

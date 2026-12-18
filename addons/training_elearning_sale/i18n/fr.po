@@ -105,6 +105,12 @@ msgstr "À vérifier"
 #. module: training_elearning_sale
 #. odoo-python
 #: code:addons/training_elearning_sale/models/offer.py:0
+msgid "Choose a published private course, a service and positive month durations."
+msgstr "Choisissez un cours privé publié, un service et des durées en mois positives."
+
+#. module: training_elearning_sale
+#. odoo-python
+#: code:addons/training_elearning_sale/models/offer.py:0
 msgid "Autonomous sales coordination permission is required."
 msgstr "Le droit de coordination commerciale des cours autonomes est requis."
 

@@ -1,7 +1,5 @@
 name: Validation eLearning
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -17,6 +15,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Verify checkout ${{ github.sha }} run ${{ github.run_id }} attempt ${{ github.run_attempt }}
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - name: Lire la version compatible
         id: compatibility
         run: python3 -c 'import json; c=json.load(open("compatibility.json")); print("commit=" + c["training_management"]["commit"]); print("previous=" + c["previous_elearning_commit"]); print("relocation_tm=" + c["module_relocation_baseline"]["tm_commit"]); print("relocation_el=" + c["module_relocation_baseline"]["elearning_commit"])' >> "$GITHUB_OUTPUT"
@@ -60,6 +60,13 @@ jobs:
         env:
           TM_ADDONS_DIR: ${{ github.workspace }}/.dependencies/training_management/addons
         run: python3 ci/validate-autonomous.py
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 4399aa34d6db880821fd32bed794b56a92bdf7fd
+          path: .dependencies/previous_portal
+          persist-credentials: false
+      - name: Vérifier la migration des images du portail
+        run: python3 ci/validate-portal-icons.py
       - name: Conservation des preuves de la génération précédente
         env:
           TM_ADDONS_DIR: ${{ github.workspace }}/.dependencies/training_management/addons
@@ -87,6 +94,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Verify checkout ${{ github.sha }} run ${{ github.run_id }} attempt ${{ github.run_attempt }}
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - name: Lire la composition et la génération précédente
         id: release
         run: python3 -c 'import json; c=json.load(open("compatibility.json")); print("tm=" + c["training_management"]["commit"]); print("legacy_tm=" + c["legacy_release_baseline"]["tm_commit"]); print("legacy_el=" + c["legacy_release_baseline"]["elearning_commit"])' >> "$GITHUB_OUTPUT"
@@ -130,6 +139,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Verify checkout ${{ github.sha }} run ${{ github.run_id }} attempt ${{ github.run_attempt }}
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - name: Lire le commit Training Management compatible
         id: resources
         run: python3 -c 'import json; print("tm=" + json.load(open("compatibility.json"))["training_management"]["commit"])' >> "$GITHUB_OUTPUT"

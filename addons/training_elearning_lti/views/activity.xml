@@ -1,0 +1,103 @@
+<odoo>
+  <record id="course_lti_form" model="ir.ui.view">
+    <field name="name">training.lti.course.form</field>
+    <field name="model">slide.channel</field>
+    <field name="inherit_id" ref="training_elearning.course_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='slide_ids']/form//field[@name='learning_optional']" position="attributes">
+        <attribute name="readonly">slide_category == 'learning_lti'</attribute>
+        <attribute name="force_save">1</attribute>
+      </xpath>
+      <xpath expr="//field[@name='slide_ids']/form/group[@name='learning_content']" position="inside">
+        <group invisible="slide_category != 'learning_lti'" string="Outil externe">
+          <field name="lti_deployment_id" required="slide_category == 'learning_lti'"
+                 domain="[('company_id','=',parent.learning_company_id),('enabled','=',True),('tool_id.enabled','=',True),('tool_id.issuer_id.enabled','=',True)]"
+                 options="{'no_create':True,'no_open':True}"/>
+          <field name="lti_instructions" placeholder="Travail à réaliser, fichiers à exporter et solution de repli…"
+                 required="slide_category == 'learning_lti'"/>
+          <field name="lti_link" invisible="not id"/>
+          <p>Enregistrez pour obtenir le lien à configurer dans l’outil. Cet atelier facultatif ne valide aucune compétence. Prévoyez un TP séparé pour la remise.</p>
+        </group>
+      </xpath>
+    </field>
+  </record>
+  <template id="course_kind" inherit_id="training_elearning.course">
+    <xpath expr="//div[@t-if='resume and not expired']" position="before">
+      <t t-if="resume and resume['kind'] == 'lti'" t-set="resume" t-value="([i for i in current['items'] if i['kind'] != 'lti' and i['available'] and not i['done']] or [False])[0]"/>
+    </xpath>
+    <xpath expr="//div[@t-if='resume and not expired']" position="after">
+      <t t-if="not expired">
+        <t t-set="labs" t-value="[(c, i) for c in chapters if not c['locked'] for i in c['items'] if i['kind'] == 'lti']"/>
+        <section t-if="labs" class="mt-3 border-top pt-2" aria-label="Ateliers facultatifs">
+          <h2 class="h6">Ateliers facultatifs</h2>
+          <p class="small mb-1" t-if="resume">« Continuer » suit le cours. Pour faire un atelier, choisissez-le ci-dessous.</p>
+          <ul class="mb-0">
+            <li t-foreach="labs" t-as="pair" class="my-1">
+              <t t-set="lab" t-value="pair[1]"/>
+              <span class="small"><t t-out="pair[0]['name']"/> · </span>
+              <a t-if="lab['available']" t-att-href="lab['url']" t-out="lab['title']"/>
+              <t t-else="">
+                <strong t-out="lab['title']"/>
+                <t t-set="missing" t-value="[p for c in chapters if not c['locked'] for p in c['items'] if p['id'] in lab.get('prerequisites', []) and not p['status']['complete']]"/>
+                <div t-if="missing" class="small">À terminer avant cet atelier
+                  <ul><li t-foreach="missing" t-as="pre">
+                    <a t-if="pre['available']" t-att-href="pre['url']" t-out="pre['title']"/>
+                    <span t-else="" t-out="pre['title']"/>
+                  </li></ul>
+                </div>
+                <span t-else="" class="small"> · Accès indisponible. Consultez les conditions du chapitre.</span>
+              </t>
+            </li>
+          </ul>
+        </section>
+      </t>
+    </xpath>
+    <xpath expr="//span[hasclass('o_learning_kind')]/t[@t-else]" position="before">
+      <t t-elif="item['kind'] == 'lti'">Outil externe</t>
+    </xpath>
+  </template>
+  <template id="activity" name="Atelier externe">
+    <t t-call="website.layout" additional_title="item['title']">
+      <div id="wrap" class="o_learning_course">
+        <main class="container py-5">
+          <div class="row justify-content-center"><div class="col-lg-8">
+            <a t-att-href="back">← Revenir au chapitre</a>
+            <p class="mt-5 mb-2 text-muted">Atelier facultatif · <t t-out="tool_name"/></p>
+            <h1 class="mb-4" t-out="item['title']"/>
+            <p style="white-space:pre-wrap" t-out="item['instructions']"/>
+            <form method="post" t-att-action="begin" target="_blank" rel="noopener" class="my-4">
+              <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+              <button type="submit" class="btn btn-primary">Ouvrir l’atelier dans un nouvel onglet</button>
+            </form>
+            <p>Gardez cette page ouverte. Pour poursuivre le cours après l’exercice, choisissez « Revenir au chapitre ». L’ouverture ne donne aucune note et ne remplace pas la remise du TP.</p>
+            <section class="border-top mt-4 pt-3" aria-label="Solution de repli">
+              <h2 class="h5">Si l’atelier ne s’ouvre pas</h2>
+              <ol>
+                <li>Gardez tout onglet qui fonctionne encore. Enregistrez votre travail et exportez une copie si l’outil le permet.</li>
+                <li>Suivez la solution de repli des consignes. Si aucune solution n’est indiquée, contactez le support avec la référence affichée, sans envoyer le lien de lancement.</li>
+                <li>Une fois le service rétabli, relancez l’atelier depuis cette page. Vérifiez votre travail avant de réimporter une copie.</li>
+              </ol>
+            </section>
+          </div></div>
+        </main>
+      </div>
+    </t>
+  </template>
+  <record id="event_list" model="ir.ui.view">
+    <field name="name">training.lti.event.list</field>
+    <field name="model">training.lti.event</field>
+    <field name="arch" type="xml">
+      <list create="0" edit="0" delete="0">
+        <field name="event_at"/><field name="company_id"/><field name="reference"/>
+        <field name="step"/><field name="outcome"/>
+      </list>
+    </field>
+  </record>
+  <record id="action_event" model="ir.actions.act_window">
+    <field name="name">Traces des lancements</field>
+    <field name="res_model">training.lti.event</field>
+    <field name="view_mode">list</field>
+  </record>
+  <menuitem id="menu_event" action="action_event" name="Traces des lancements"
+            parent="menu_root" sequence="40" groups="training_elearning_lti.group_lti_support"/>
+</odoo>

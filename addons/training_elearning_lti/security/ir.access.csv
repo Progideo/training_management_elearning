@@ -1,0 +1,13 @@
+id,name,model_id,group_id/id,operation,domain
+issuer_admin,Administration émetteurs,training.lti.issuer,training_elearning_lti.group_lti_admin,cru,
+issuer_support,Consultation émetteurs,training.lti.issuer,training_elearning_lti.group_lti_support,r,
+issuer_company,Sociétés des émetteurs,training.lti.issuer,,crud,"[('company_id','in',company_ids)] if user.active else [('id','=',0)]"
+tool_admin,Administration clients,training.lti.tool,training_elearning_lti.group_lti_admin,cru,
+tool_support,Consultation clients,training.lti.tool,training_elearning_lti.group_lti_support,r,
+tool_company,Sociétés des clients,training.lti.tool,,crud,"[('company_id','in',company_ids)] if user.active else [('id','=',0)]"
+deployment_admin,Administration déploiements,training.lti.deployment,training_elearning_lti.group_lti_admin,cru,
+deployment_support,Consultation déploiements,training.lti.deployment,training_elearning_lti.group_lti_support,r,
+deployment_author,Choix des déploiements,training.lti.deployment,training_elearning.group_elearning_author,r,"[('enabled','=',True),('tool_id.enabled','=',True),('tool_id.issuer_id.enabled','=',True)]"
+deployment_company,Sociétés des déploiements,training.lti.deployment,,crud,"[('company_id','in',company_ids)] if user.active else [('id','=',0)]"
+event_support,Consultation des traces,training.lti.event,training_elearning_lti.group_lti_support,r,
+event_company,Sociétés des traces,training.lti.event,,crud,"[('company_id','in',company_ids)] if user.active else [('id','=',0)]"

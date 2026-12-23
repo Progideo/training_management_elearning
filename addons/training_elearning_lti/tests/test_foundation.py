@@ -10,7 +10,7 @@ from odoo import Command
 from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
-from .. import protocol
+from odoo.addons.training_lti import protocol
 
 
 @tagged("post_install", "-at_install")
@@ -18,8 +18,8 @@ class TestLtiFoundation(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.admin = new_test_user(cls.env, login="lti_admin", groups="training_elearning_lti.group_lti_admin")
-        cls.support = new_test_user(cls.env, login="lti_read", groups="training_elearning_lti.group_lti_support")
+        cls.admin = new_test_user(cls.env, login="lti_admin", groups="training_lti.group_lti_admin")
+        cls.support = new_test_user(cls.env, login="lti_read", groups="training_lti.group_lti_support")
         cls.author = new_test_user(cls.env, login="lti_author", groups="training_elearning.group_elearning_author")
         cls.learner = new_test_user(cls.env, login="lti_user", groups="base.group_portal")
         cls.issuer = cls.env["training.lti.issuer"].with_user(cls.admin).create({

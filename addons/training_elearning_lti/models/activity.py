@@ -5,16 +5,24 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError, LockError, ValidationError
 from odoo.addons.training_elearning.models.practical_progress import prepare_counter
 
-from .. import protocol
+from odoo.addons.training_lti import protocol
 
 CATEGORY = "learning_lti"
 
 
+# Identity checks prevent an RPC context from opting into this internal validation mode.
+_PLAN_CHECK = object()
+_PUBLISH = object()
+
+
+def same_company(deployment, company):
+    return bool(company and deployment and deployment.company_id == company
+                == deployment.tool_id.company_id == deployment.tool_id.issuer_id.company_id)
+
+
 def usable(deployment, company):
-    return bool(deployment and deployment.enabled and deployment.tool_id.enabled
-                and deployment.tool_id.issuer_id.enabled
-                and deployment.company_id == company == deployment.tool_id.company_id
-                == deployment.tool_id.issuer_id.company_id)
+    return bool(same_company(deployment, company) and deployment.enabled
+                and deployment.tool_id.enabled and deployment.tool_id.issuer_id.enabled)
 
 
 class Channel(models.Model):
@@ -24,6 +32,20 @@ class Channel(models.Model):
     def _auto_init(self):
         prepare_counter(self, "nbr_learning_lti")
         return super()._auto_init()
+
+    def action_learning_publish(self):
+        # Republishing must be as strict as the first publication.
+        courses = self.with_context(_lti_check=_PUBLISH)
+        return super(Channel, courses).action_learning_publish()
+
+    @api.private
+    def _learning_check_contents(self):
+        # Confirmation and first activation revalidate an already published plan.
+        # Preserve every native check, including explicit withdrawal of a slide.
+        if self.env.context.get("_lti_check") is _PUBLISH:
+            return super()._learning_check_contents()
+        courses = self.with_context(_lti_check=_PLAN_CHECK)
+        return super(Channel, courses)._learning_check_contents()
 
     @api.private
     def _learning_check_graph(self):
@@ -103,7 +125,13 @@ class Slide(models.Model):
     def _learning_supported(self):
         if self.slide_category != CATEGORY:
             return super()._learning_supported()
-        return self._learning_available() and usable(self.sudo().lti_deployment_id, self.channel_id.learning_company_id)
+        if not self._learning_available() or not self.learning_optional or not self.lti_link:
+            return False
+        dep = self.sudo().lti_deployment_id
+        company = self.channel_id.learning_company_id
+        if self.env.context.get("_lti_check") is _PLAN_CHECK and self.channel_id.learning_state == "published":
+            return same_company(dep, company)
+        return usable(dep, company)
 
     @api.private
     def _learning_plan_item(self):
@@ -112,30 +140,6 @@ class Slide(models.Model):
         return {"id": self.id, "kind": "lti", "title": self.name, "required": False,
                 "prerequisites": self.learning_prerequisite_ids.ids, "link": self.lti_link,
                 "deployment": self.lti_deployment_id.id, "instructions": self.lti_instructions}
-
-
-class Subject(models.Model):
-    _name = "training.lti.subject"
-    _description = "Identité pseudonyme par client LTI"
-    _log_access = False
-    tool_id = fields.Many2one("training.lti.tool", required=True, ondelete="cascade")
-    user_id = fields.Many2one("res.users", required=True, ondelete="cascade")
-    opaque = fields.Char(required=True)
-    _single = models.Constraint("UNIQUE(tool_id,user_id)", "Identité déjà attribuée.")
-    _unique = models.Constraint("UNIQUE(opaque)", "Identité déjà utilisée.")
-
-    @api.model
-    def _for_tool(self, tool, user):
-        self.env.cr.execute("SELECT opaque FROM training_lti_subject WHERE tool_id=%s AND user_id=%s",
-                            [tool.id, user.id])
-        row = self.env.cr.fetchone()
-        if row:
-            return row[0]
-        self.env.cr.execute("""
-            INSERT INTO training_lti_subject (tool_id,user_id,opaque) VALUES (%s,%s,%s)
-            ON CONFLICT (tool_id,user_id) DO UPDATE SET opaque=training_lti_subject.opaque RETURNING opaque
-        """, [tool.id, user.id, uuid4().hex])
-        return self.env.cr.fetchone()[0]
 
 
 class Service(models.AbstractModel):
@@ -199,62 +203,24 @@ class Service(models.AbstractModel):
         protocol.require(item["kind"] == "lti")
         dep = slide.lti_deployment_id
         company = member.channel_id.learning_company_id
-        dep.flush_recordset(["enabled", "tool_id"])
-        dep.tool_id.flush_recordset(["enabled", "issuer_id"])
-        dep.tool_id.issuer_id.flush_recordset(["enabled", "origin"])
-        # Shared locks allow parallel launches and serialize administrative revocations.
-        self.env.cr.execute("""
-            SELECT d.id FROM training_lti_deployment d
-            JOIN training_lti_tool t ON t.id=d.tool_id
-            JOIN training_lti_issuer i ON i.id=t.issuer_id
-            WHERE d.id=%s AND d.enabled AND t.enabled AND i.enabled AND i.origin=%s
-            FOR SHARE OF d,t,i
-        """, [dep.id, origin])
-        protocol.require(self.env.cr.fetchone())
         grant = protocol.digest(str(member.id), str(member.learning_started_at), str(member.learning_ends_at))
         revision = protocol.digest(str(slide.id), str(dep.id), item["link"])
         return dep, (company, self.env.user, session, grant, revision, item["link"])
 
     @api.private
     def _lti_start(self, member_id, slide_id, session, origin):
-        dep, args = self._lti_context(member_id, slide_id, session, origin)
-        return dep._initiate(*args, route=(session, member_id, slide_id))
+        return self.env["training.lti.launch"]._begin("el", member_id, slide_id, session, origin)
 
     @api.private
     def _lti_finish(self, pairs, session, origin):
-        protocol.require(len(pairs) == 10)
-        hints = dict(pairs)
-        ids = self.env["training.lti.replay"]._locate(session, hints.get("login_hint"), hints.get("lti_message_hint"))
-        dep, args = self._lti_context(*ids, session, origin)
-        subject = self.env["training.lti.subject"]._for_tool(dep.tool_id, self.env.user)
-        return dep._authorize(*args, subject, pairs)
+        return self.env["training.lti.launch"]._finish(pairs, session, origin)
 
 
-class LaunchEvent(models.Model):
-    """Short-lived technical events. Never store personal identities or OIDC parameters."""
-    _name = "training.lti.event"
-    _description = "Trace technique LTI"
-    _order = "id desc"
-    _rec_name = "reference"
-    _log_access = False
+class LearningLaunch(models.AbstractModel):
+    _inherit = "training.lti.launch"
 
-    company_id = fields.Many2one("res.company", string="Société", required=True, ondelete="cascade")
-    reference = fields.Char("Référence", required=True, index=True)
-    event_at = fields.Datetime("Date", required=True, default=fields.Datetime.now, index=True)
-    step = fields.Selection([("init", "Départ"), ("authorize", "Autorisation")], string="Étape", required=True)
-    outcome = fields.Selection([
-        ("issued", "Formulaire émis"), ("disabled", "Accès ou ressource indisponible"),
-        ("invalid", "Demande refusée"), ("busy", "Accès concurrent"),
-        ("config", "Configuration à vérifier"),
-    ], string="Résultat technique", required=True)
-
-    @api.autovacuum
-    def _purge(self):
-        self.env.cr.execute("""
-            DELETE FROM training_lti_event WHERE id IN (
-                SELECT id FROM training_lti_event
-                WHERE event_at < (clock_timestamp() AT TIME ZONE 'UTC') - interval '14 days'
-                ORDER BY event_at LIMIT 5000 FOR UPDATE SKIP LOCKED
-            )
-        """)
-        return self.env.cr.rowcount, int(self.env.cr.rowcount == 5000)
+    @api.private
+    def _resolve(self, source, grant, resource, session, origin):
+        if source == "el":
+            return self.env["training.elearning.service"]._lti_context(grant, resource, session, origin)
+        return super()._resolve(source, grant, resource, session, origin)

@@ -1,4 +1,4 @@
-"""Refresh only the original noupdate artwork. Keep custom and hidden cards."""
+"""Refresh only the original noupdate artwork. Keep custom and hidden cards and the previous files."""
 
 from hashlib import sha256
 
@@ -25,5 +25,12 @@ def migrate(cr, version):
         entry = env.ref(xmlid, raise_if_not_found=False)
         if not entry or not entry.image or sha256(entry.image.content).hexdigest() != original:
             continue
+        # Upgrades keep every stored file referenced: retire the previous artwork as a
+        # detached attachment of the card instead of overwriting its file.
+        previous = env["ir.attachment"].search(
+            [("res_model", "=", entry._name), ("res_id", "=", entry.id), ("res_field", "=", "image")]
+        )
+        previous.write({"res_field": False})
+        entry.invalidate_recordset(["image"])
         with file_open(path, "rb") as stream:
             entry.write({"image": BinaryBytes(stream.read())})

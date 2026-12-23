@@ -14,8 +14,8 @@ from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import HttpCase, tagged
 from odoo.addons.training_elearning.tests.test_activities import LessonCase
 
-from .. import protocol
-from ..controllers import origin
+from odoo.addons.training_lti import protocol
+from odoo.addons.training_lti.controllers import origin
 
 ISS = "https://plateforme.example.invalid"
 TOOL = "https://atelier.example.invalid"
@@ -262,3 +262,85 @@ class TestLtiActivity(LessonCase, HttpCase):
         back = doc.xpath("//a[contains(.,'Revenir au chapitre')]/@href")[0]
         self.assertTrue(back.startswith(route+"?chapter="), "C03_BACK")
         self.assertEqual(self.url_open(back).status_code, 200, "C03_RETURN")
+
+    def _d01_activate(self, switch):
+        switch.write({"enabled": False})
+        member = self.member(self.edition, self.other)
+        self.assertEqual(member.learning_state, "active")
+        self.assertEqual(member.completion, 0)
+        plan = member.sudo().learning_plan
+        item = next(row for row in plan["slides"] if row["id"] == self.lab.id)
+        self.assertFalse(item["required"])
+        self.assertEqual(item["link"], self.lab.lti_link)
+        service = self.service.with_user(self.other)
+        args = member.id, self.lab.id, "d01-session", ISS
+        self.assertTrue(service._item_status(member, item)["unavailable"])
+        service._declare(member.id, self.first.id)
+        self.assertEqual(member.completion, 50)
+        with self.assertRaises(AccessError):
+            service._lti_start(*args)
+        with self.assertRaises(AccessError):
+            service._declare(member.id, self.lab.id)
+        self.assertFalse(service._chapters(member)[1]["locked"])
+        service._declare(member.id, self.last.id)
+        self.assertEqual(member.completion, 100)
+        switch.write({"enabled": True})
+        self.assertFalse(service._item_status(member, item)["unavailable"])
+        self.assertTrue(service._lti_start(*args).startswith(TOOL + "/login?"))
+        self.assertFalse(service._item_status(member, item)["complete"])
+        self.assertEqual(member.sudo().learning_plan, plan)
+        self.assertEqual(member.completion, 100)
+
+    def test_d01_tool(self):
+        self._d01_activate(self.tool)
+
+    def test_d01_issuer(self):
+        self._d01_activate(self.platform)
+
+    def test_d01_deployment(self):
+        self._d01_activate(self.dep)
+
+    def test_d01_publication(self):
+        draft = self.course()
+        self.article(draft)
+        self.env["slide.slide"].with_user(self.manager).create({
+            "channel_id": draft.id, "name": "Demo", "slide_category": "learning_lti",
+            "is_published": True, "lti_deployment_id": self.dep.id, "lti_instructions": "Demo",
+        })
+        self.tool.write({"enabled": False})
+        for course in (draft, self.edition):
+            with self.assertRaises(ValidationError):
+                course.with_context(_lti_check=True).action_learning_publish()
+        self.assertFalse(self.lab.with_context(_lti_check=True)._learning_supported())
+        self.edition._learning_check_contents()
+
+    def test_d01_withdrawal(self):
+        self.lab.action_learning_change_availability("Fictional withdrawal")
+        self.tool.write({"enabled": False})
+        with self.assertRaises(ValidationError):
+            self.edition._learning_check_contents()
+
+    def test_d01_portal_disabled(self):
+        self.tool.write({"enabled": False})
+        member = self.member(self.edition, self.other)
+        service = self.service.with_user(self.other)
+        path = f"/my/learning/{member.id}/lti/{self.lab.id}"
+        self.authenticate(self.other.login, self.other.login)
+        self.tool.write({"enabled": True})
+        self.assertEqual(self.url_open(path).status_code, 404)
+        service._declare(member.id, self.first.id)
+        entry = self.url_open(path)
+        self.assertEqual(entry.status_code, 200)
+        csrf = html.fromstring(entry.content).xpath("//form[@target='_blank']/input[@name='csrf_token']/@value")[0]
+        self.tool.write({"enabled": False})
+        self.assertEqual(self.url_open(path).status_code, 404)
+        self.assertEqual(self.url_open(path + "/start", data={"csrf_token": csrf}).status_code, 403)
+        page = self.url_open(f"/my/learning/{member.id}?chapter=1")
+        self.assertEqual(page.status_code, 200)
+        doc = html.fromstring(page.content)
+        self.assertNotIn(path, doc.xpath("//a/@href"))
+        self.assertIn("Accès indisponible", doc.text_content())
+        self.tool.write({"enabled": True})
+        self.assertEqual(self.url_open(path).status_code, 200)
+        member.invalidate_recordset()
+        self.assertEqual(member.completion, 50)

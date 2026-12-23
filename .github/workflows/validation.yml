@@ -50,6 +50,8 @@ jobs:
         run: |
           node bench/review/parent.test.cjs
           node bench/review/runner.test.cjs
+      - name: LTI Odoo 20 — installation et mise à jour (EL)
+        run: python3 -IB .dependencies/training_management/tests/ci/lti/run.py --elearning
       - name: Installation et mise à jour Odoo réelles
         env:
           TM_ADDONS_DIR: ${{ github.workspace }}/.dependencies/training_management/addons

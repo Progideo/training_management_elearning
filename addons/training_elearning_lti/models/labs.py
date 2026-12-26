@@ -78,6 +78,18 @@ class Lab(models.Model):
         self.flush_recordset(['current_id'])
         # Les sessions précédentes sont invalidées par la nouvelle identité de version.
 
+    def _preview_payload(self):
+        self.ensure_one()
+        self.check_access('read')
+        if not self.env.user.has_group('training_elearning.group_elearning_author'):
+            raise AccessError('Accès réservé à la conception.')
+        self._check_slide()
+        return dict(self._snapshot(), version=0)
+
+    def action_open_preview(self):
+        self._preview_payload()
+        return dict(type='ir.actions.act_url', target='new', url=f'/training/labs/preview/{self.id}')
+
     def action_preview(self):
         self.ensure_one()
         self.check_access('read')
@@ -260,3 +272,65 @@ class Session(models.Model):
                 if not self.env.cr.fetchone():
                     raise FileExistsError()
         return state
+
+
+class Preview(models.Model):
+    _name = 'training.lab.preview'
+    _description = 'Passage temporaire au modeleur'
+    _log_access = False
+
+    ticket = fields.Char(required=True)
+    lab_id = fields.Many2one('training.lab', required=True, ondelete='cascade')
+    author_id = fields.Many2one('res.users', required=True, ondelete='cascade')
+    binding = fields.Char(required=True)
+    expires = fields.Datetime(required=True, index=True)
+    _unique = models.Constraint('UNIQUE(ticket)', 'Ticket déjà émis.')
+
+    @api.autovacuum
+    def _purge(self):
+        self.sudo().search([('expires', '<=', fields.Datetime.now())], limit=5000).unlink()
+
+    @api.model
+    def _describe(self, lab, issuer):
+        config = lab._preview_payload()
+        dep = lab.slide_id.lti_deployment_id
+        dep.check_access('read')
+        tool = dep.sudo().tool_id
+        platform = tool.issuer_id
+        if not (dep.enabled and tool.enabled and platform.enabled and issuer == platform.origin
+                and dep.company_id == tool.company_id == platform.company_id == lab.company_id
+                and dep.target.endswith('/launch')):
+            raise AccessError('Déploiement indisponible.')
+        host = dep.target[:-7]
+        protocol.endpoint(host, origin=True)
+        protocol.endpoint(issuer, origin=True)
+        core.require(host != issuer and tool.login_url == host + '/login')
+        context = dict(issuer=issuer, origin=host, deployment=dep.deployment_id, client=tool.client_id)
+        return config, context
+
+    @api.model
+    def _issue(self, lab, issuer):
+        config, context = self._describe(lab, issuer)
+        ticket = secrets.token_urlsafe(32)
+        self.sudo().create(dict(ticket=core.digest('preview', ticket), lab_id=lab.id,
+                                author_id=lab.env.uid, binding=core.digest(config, context),
+                                expires=fields.Datetime.now() + timedelta(seconds=60)))
+        return context['origin'] + '/preview', ticket
+
+    @api.model
+    def _consume(self, data):
+        token = data['ticket']
+        core.require(isinstance(token, str) and len(token) == 43)
+        self.env.cr.execute("""DELETE FROM training_lab_preview WHERE ticket=%s
+            AND expires > (clock_timestamp() AT TIME ZONE 'UTC')
+            RETURNING lab_id,author_id,binding""", [core.digest('preview', token)])
+        row = self.env.cr.fetchone()
+        core.require(row)
+        lab_id, uid, binding = row
+        lab = self.env['training.lab'].sudo().browse(lab_id)
+        user = self.env['res.users'].sudo().browse(uid)
+        core.require(user.active and lab.company_id in user.company_ids)
+        author_lab = lab.with_user(uid).with_context({}, allowed_company_ids=[lab.company_id.id])
+        config, context = self._describe(author_lab, data['issuer'])
+        core.require(binding == core.digest(config, context) and data == dict(context, op='preview', ticket=token))
+        return dict(preview=True, config=config)

@@ -345,6 +345,50 @@ class TestLtiActivity(LessonCase, HttpCase):
         member.invalidate_recordset()
         self.assertEqual(member.completion, 50)
 
+    def test_labs_author_preview(self):
+        draft = self.env['training.lab'].with_user(self.manager).create({
+            'slide_id': self.lab.id, 'title': 'Brouillon', 'instructions': 'Tracer',
+            'fallback': 'Exporter', 'exercises': [Command.create({'name': 'Essai', 'brief': 'Tracer'})],
+        })
+        url = draft.action_open_preview()['url']
+        self.assertEqual(url, f'/training/labs/preview/{draft.id}')
+        self.assertEqual(draft._preview_payload()['items'][0]['name'], 'Essai')
+        with self.assertRaises(AccessError):
+            draft.with_user(self.learner).action_open_preview()
+        self.assertFalse(draft.current_id)
+        self.assertFalse(draft.versions)
+        self.authenticate(self.manager.login, self.manager.login)
+        response = self.url_open(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("connect-src 'none'", response.headers['Content-Security-Policy'])
+        self.assertIn('no-store', response.headers['Cache-Control'])
+        form = html.fromstring(response.content)
+        self.assertEqual(form.xpath('//form/@action'), [TOOL + '/preview'])
+        self.assertNotIn('data-space=', response.text)
+        self.assertNotIn('Essai', response.text)
+        ticket = form.xpath('//input[@name="ticket"]/@value')[0]
+        gateway = self.env['training.lab.preview']
+        data = dict(op='preview', ticket=ticket, origin=TOOL, issuer=ISS,
+                    deployment=self.dep.deployment_id, client=self.tool.client_id)
+        with self.assertRaises(ValueError), self.env.cr.savepoint():
+            gateway._consume(dict(data, client='different'))
+        result = gateway._consume(data)
+        self.assertEqual(set(result), {'preview', 'config'})
+        self.assertTrue(result['preview'])
+        self.assertEqual(result['config']['items'][0]['name'], 'Essai')
+        with self.assertRaises(ValueError):
+            gateway._consume(data)
+        _, data['ticket'] = gateway._issue(draft, ISS)
+        draft.write({'title': 'Changement'})
+        with self.assertRaises(ValueError):
+            gateway._consume(data)
+        _, data['ticket'] = gateway._issue(draft, ISS)
+        self.env.cr.execute("UPDATE training_lab_preview SET expires=now() - interval '2 minutes' WHERE lab_id=%s", [draft.id])
+        with self.assertRaises(ValueError):
+            gateway._consume(data)
+        self.authenticate(self.learner.login, self.learner.login)
+        self.assertEqual(self.url_open(url).status_code, 404)
+
     def test_labs_duplicate_exercise_labels(self):
         draft = self.course()
         self.article(draft)

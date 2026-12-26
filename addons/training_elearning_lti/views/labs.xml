@@ -8,6 +8,7 @@
   <field name="arch" type="xml">
    <form duplicate="0">
     <header>
+     <button name="action_open_preview" type="object" string="Tester le modeleur"/>
      <button name="action_preview" type="object" string="Contrôler et comparer"/>
      <button name="action_activate" type="object" string="Activer cette version" class="btn-primary" groups="training_elearning_lti.group_labs_validator" confirm="Activer ce brouillon et fermer les sessions de sauvegarde précédentes ?"/>
      <button name="action_disable" type="object" string="Désactiver" invisible="not current_id" groups="training_elearning_lti.group_labs_validator" confirm="Suspendre les accès à cet atelier ?"/>

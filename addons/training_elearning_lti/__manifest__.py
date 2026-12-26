@@ -1,5 +1,5 @@
 {'name': 'Training eLearning LTI',
- 'version': '20.0.1.3.1',
+ 'version': '20.0.1.4.0',
  'summary': 'Plateforme LTI et intégrations pédagogiques',
  'category': 'Website/eLearning',
  'author': 'Training Management contributors',

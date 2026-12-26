@@ -1,4 +1,3 @@
-import base64
 import json
 import secrets
 from datetime import timedelta
@@ -11,7 +10,7 @@ from .. import labs_core as core
 
 
 def decode(value):
-    return base64.b64decode(value, validate=True).decode('utf8') if value else ''
+    return bytes(value).decode('utf-8') if value else ''
 
 
 class Lab(models.Model):

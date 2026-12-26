@@ -1,7 +1,7 @@
 """The native unique channel/contact membership is the autonomous grant context."""
 
 from odoo import api, fields, models
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError, LockError, ValidationError
 from odoo.addons.training_catalog.models.training_deletion import require_evidence_deletion
 
 
@@ -329,8 +329,24 @@ class LearningService(models.AbstractModel):
         ):
             raise AccessError(self.env._("This private course is unavailable."))
         if lock:
-            member.channel_id.lock_for_update()
-            member.lock_for_update()
+            # Keep channel -> membership -> attempt order. Never take the shared
+            # path for administrative mutations. A state-only save writes the attempt.
+            if lock in ("save_state", "save_result"):
+                self.env.cr.execute("SELECT id FROM slide_channel WHERE id=%s FOR SHARE SKIP LOCKED",
+                                    [member.channel_id.id])
+                if not self.env.cr.fetchone():
+                    raise LockError(self.env._("Course is being modified."))
+                if lock == "save_state":
+                    self.env.cr.execute("SELECT id FROM slide_channel_partner WHERE id=%s FOR SHARE SKIP LOCKED",
+                                        [member.id])
+                    if not self.env.cr.fetchone():
+                        raise LockError(self.env._("Membership is being modified."))
+                else:
+                    member.lock_for_update()
+                member.channel_id.invalidate_recordset()
+            else:
+                member.channel_id.lock_for_update()
+                member.lock_for_update()
             member.invalidate_recordset()
             return self._membership(membership_id, history=history)
         return member

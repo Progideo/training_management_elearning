@@ -119,7 +119,9 @@ class Attempt(models.Model):
     @api.private
     def _save(self, key, revision, payload):
         with self.env.cr.savepoint():
-            member, slide, item, version = self._authorize(lock=True)
+            # Only a result can project progress onto the membership.
+            mode = "save_state" if isinstance(payload, dict) and "result" not in payload else "save_result"
+            member, slide, item, version = self._authorize(lock=mode)
             self.lock_for_update()
             self.invalidate_recordset()
             attempt = self.sudo()

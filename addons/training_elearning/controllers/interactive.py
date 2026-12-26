@@ -136,7 +136,9 @@ class Interactive(CommonContent):
             return private(request.make_json_response(receipt))
         except (AccessError, MissingError):
             raise request.not_found() from None
-        except (ValueError, TypeError, RecursionError, ValidationError, LockError):
+        except LockError:
+            return private(request.make_json_response({"ok": False, "retry": "lock"}, status=503))
+        except (ValueError, TypeError, RecursionError, ValidationError):
             return private(
                 request.make_json_response(
                     {"ok": False, "error": "La sauvegarde est refusée. Actualisez cette activité."}, status=409

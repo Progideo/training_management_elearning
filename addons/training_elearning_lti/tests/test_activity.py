@@ -410,6 +410,38 @@ class TestLtiActivity(LessonCase, HttpCase):
         duplicate.exercises.write({'name': 'Autre demande'})
         self.assertEqual(source.exercises.name, 'Demande')
 
+    def test_labs_form_files_and_learner_launch(self):
+        import base64
+        from ..labs_core import BLANK
+        from uuid import uuid4
+
+        validator = self.env.ref('training_elearning_lti.group_labs_validator')
+        self.manager.sudo().write({'group_ids': [Command.link(validator.id)]})
+        start = BLANK.replace('Process_1', 'Depart')
+        other = BLANK.replace('Process_1', 'Variante')
+        doc = 'École de Fès — vérifier la réponse à l’élève.'
+        binary = {k: base64.b64encode(v.encode()).decode('ascii') for k, v in
+                  [('starter', start), ('alternative', other), ('resource', doc)]}
+        lab = self.env['training.lab'].with_user(self.manager).create({
+            'slide_id': self.lab.id, 'title': 'Fichiers', 'instructions': 'Tracer', 'fallback': 'Exporter',
+            'exercises': [Command.create(dict(binary, name='Départ', brief='Comparer', sequence=10))]})
+        lab.exercises.flush_recordset()
+        lab.exercises.invalidate_recordset()
+        self.assertEqual(lab.action_preview()['tag'], 'display_notification')
+        lab.action_activate()
+        self.service._declare(self.grant.id, self.first.id)
+        session, nonce = uuid4().hex, uuid4().hex
+        url = self.service._lti_start(self.grant.id, self.lab.id, session, ISS)
+        hints = dict(parse_qsl(urlsplit(url).query))
+        pairs = list(dict(protocol.FIXED, state=uuid4().hex, nonce=nonce, client_id='client-m03',
+                          login_hint=hints['login_hint'], lti_message_hint=hints['lti_message_hint'],
+                          redirect_uri=TOOL+'/launch').items())
+        self.service._lti_finish(pairs, session, ISS)
+        opening = dict(op='open', nonce=nonce, link=self.lab.lti_link, deployment='neopro-dev',
+                       client='client-m03', subject=self.env['training.lti.subject']._for_tool(self.tool, self.learner))
+        item = self.env['training.lab.session']._operate(opening)['config']['items'][0]
+        self.assertEqual((item['start'], item['alternative'], item['resource']), (start, other, doc))
+
     def test_labs_version_and_private_work(self):
         from ..labs_core import BLANK
         from uuid import uuid4

@@ -344,3 +344,97 @@ class TestLtiActivity(LessonCase, HttpCase):
         self.assertEqual(self.url_open(path).status_code, 200)
         member.invalidate_recordset()
         self.assertEqual(member.completion, 50)
+
+    def test_labs_duplicate_exercise_labels(self):
+        draft = self.course()
+        self.article(draft)
+        target = self.env['slide.slide'].with_user(self.manager).create({
+            'channel_id': draft.id, 'name': 'B1', 'slide_category': 'learning_lti',
+            'is_published': True, 'lti_deployment_id': self.dep.id, 'lti_instructions': 'Tracer',
+        })
+        labs = self.env['training.lab'].with_user(self.manager)
+        source = labs.create({
+            'slide_id': self.lab.id, 'title': 'A1', 'instructions': 'Modéliser',
+            'fallback': 'Exporter', 'destination_id': target.id,
+            'exercises': [Command.create({'name': 'Demande', 'brief': 'Tracer'})],
+        })
+        duplicate = labs.browse(source.action_duplicate()['res_id'])
+        self.assertEqual(duplicate.slide_id.id, target.id)
+        self.assertFalse(duplicate.current_id)
+        self.assertEqual(duplicate.exercises.name, 'Demande')
+        self.assertNotEqual(source.exercises.code, duplicate.exercises.code)
+        duplicate.exercises.write({'name': 'Autre demande'})
+        self.assertEqual(source.exercises.name, 'Demande')
+
+    def test_labs_version_and_private_work(self):
+        from ..labs_core import BLANK
+        from uuid import uuid4
+        validator = self.env.ref('training_elearning_lti.group_labs_validator')
+        self.manager.sudo().write({'group_ids': [Command.link(validator.id)]})
+        lab = self.env['training.lab'].with_user(self.manager).create({
+            'slide_id': self.lab.id, 'title': 'Exercice', 'instructions': 'Tracer',
+            'fallback': 'Exporter', 'exercises': [Command.create({'name': 'A', 'brief': 'Relier', 'sequence': 10}),
+                                              Command.create({'name': 'B', 'brief': 'Comparer', 'sequence': 20})]})
+        first, second = lab.exercises.sorted('sequence')
+        original_code = first.code
+        lab.action_activate()
+        self.service._declare(self.grant.id, self.first.id)
+        sessions = self.env['training.lab.session']
+        def open_work():
+            session, nonce = uuid4().hex, uuid4().hex
+            url = self.service._lti_start(self.grant.id, self.lab.id, session, ISS)
+            hints = dict(parse_qsl(urlsplit(url).query))
+            pairs = list(dict(protocol.FIXED, state=uuid4().hex, nonce=nonce, client_id='client-m03',
+                              login_hint=hints['login_hint'], lti_message_hint=hints['lti_message_hint'],
+                              redirect_uri=TOOL+'/launch').items())
+            self.service._lti_finish(pairs, session, ISS)
+            opening = dict(op='open', nonce=nonce, link=self.lab.lti_link, deployment='neopro-dev',
+                           client='client-m03', subject=self.env['training.lti.subject']._for_tool(self.tool, self.learner))
+            response = sessions._operate(opening)
+            with self.assertRaises(ValueError):
+                sessions._operate(opening)
+            return dict(session=response['session'], exercise=original_code)
+        one, two = open_work(), open_work()
+        sessions._operate(dict(one, op='save', xml=BLANK, revision=0))
+        self.assertEqual(sessions._operate(dict(two, op='read'))['xml'], BLANK)
+        with self.assertRaises(FileExistsError):
+            sessions._operate(dict(two, op='reset', revision=0))
+        second.write({'sequence': 5})
+        second.flush_recordset(['sequence'])
+        lab.invalidate_recordset(['exercises'])
+        lab.write({'instructions': 'Nouvelle consigne'})
+        lab.action_activate()
+        with self.assertRaises(ValueError):
+            sessions._operate(dict(one, op='read'))
+        current = open_work()
+        self.assertEqual(sessions._operate(dict(current, op='read'))['revision'], 1)
+        self.assertEqual([x['id'] for x in lab.current_id.payload['items']], [second.code, original_code])
+        self.assertIsNone(sessions._operate(dict(current, op='read', exercise=second.code))['xml'])
+        lab.action_disable()
+        with self.assertRaises(ValueError):
+            sessions._operate(dict(current, op='save', xml=BLANK, revision=1))
+        with self.assertRaises(AccessError):
+            self.service._activity(self.grant.id, self.lab.id)
+        original = lab.versions.filtered(lambda v: v.number == 1)
+        draft = lab._snapshot()
+        self.env.flush_all()
+        self.env.invalidate_all()
+        original.action_restore()
+        self.env.flush_all()
+        self.env.invalidate_all()
+        self.assertEqual(lab.current_id.number, 3)
+        self.assertEqual(lab.current_id.payload, original.payload)
+        self.assertEqual(lab.current_id.fingerprint, original.fingerprint)
+        self.assertEqual(lab._snapshot(), draft)
+        self.assertEqual([x['id'] for x in lab.current_id.payload['items']], [original_code, second.code])
+        with self.assertRaises(ValueError):
+            sessions._operate(dict(current, op='read'))
+        current = open_work()
+        restored = sessions._operate(dict(current, op='read'))
+        self.assertEqual((restored['revision'], restored['xml']), (1, BLANK))
+        lab.action_disable()
+        with self.assertRaises(ValueError):
+            sessions._operate(dict(current, op='read'))
+        for model in ('training.lab.session', 'training.lab.work', 'training.lab.version'):
+            with self.assertRaises(AccessError):
+                self.env[model].with_user(self.learner).check_access('read')

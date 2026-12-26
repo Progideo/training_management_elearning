@@ -16,7 +16,7 @@
           <field name="lti_instructions" placeholder="Travail à réaliser, fichiers à exporter et solution de repli…"
                  required="slide_category == 'learning_lti'"/>
           <field name="lti_link" invisible="not id"/>
-          <p>Enregistrez pour obtenir le lien à configurer dans l’outil. Cet atelier facultatif ne valide aucune compétence. Prévoyez un TP séparé pour la remise.</p>
+          <p>Pour NeoPro Labs, enregistrez puis configurez cette activité dans le menu NeoPro Labs. Pour les autres outils, utilisez le lien attribué. Cet atelier facultatif ne valide aucune compétence. Prévoyez un TP séparé pour la remise.</p>
         </group>
       </xpath>
     </field>

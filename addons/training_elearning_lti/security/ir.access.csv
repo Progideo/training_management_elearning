@@ -1,2 +1,8 @@
 id,name,model_id,group_id/id,operation,domain
 deployment_author,Choix des déploiements,training.lti.deployment,training_elearning.group_elearning_author,r,"[('enabled','=',True),('tool_id.enabled','=',True),('tool_id.issuer_id.enabled','=',True)]"
+lab_author,Configurer les ateliers,training.lab,training_elearning.group_elearning_author,cru,
+lab_company,Ateliers autorisés,training.lab,,crud,"[('company_id','in',company_ids)]"
+exercise_author,Configurer les exercices,training.lab.exercise,training_elearning.group_elearning_author,crud,
+exercise_company,Exercices autorisés,training.lab.exercise,,crud,"[('company_id','in',company_ids)]"
+version_author,Historique des ateliers,training.lab.version,training_elearning.group_elearning_author,r,
+version_company,Versions autorisées,training.lab.version,,crud,"[('company_id','in',company_ids)]"

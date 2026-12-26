@@ -1,5 +1,7 @@
 """Optional external resources. Launching is never a completion event."""
 from uuid import uuid4
+from datetime import timedelta
+from .. import labs_core as core
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, LockError, ValidationError
@@ -156,7 +158,8 @@ class Service(models.AbstractModel):
         status = super()._item_status(member, item)
         if item["kind"] == "lti":
             dep = self.env["training.lti.deployment"].sudo().browse(item["deployment"]).exists()
-            blocked = status["unavailable"] or not usable(dep, member.sudo().channel_id.learning_company_id)
+            labs = self.env['training.lab'].sudo().search([('slide_id', '=', item['id'])], limit=1)
+            blocked = bool(labs and not labs.current_id) or status["unavailable"] or not usable(dep, member.sudo().channel_id.learning_company_id)
             status.update(complete=False, unavailable=blocked, state="unavailable" if blocked else "todo")
         return status
 
@@ -178,6 +181,9 @@ class Service(models.AbstractModel):
         member, slide, item = super()._activity(membership_id, slide_id, lock=lock)
         if item["kind"] == "lti":
             dep = slide.lti_deployment_id
+            labs = self.env['training.lab'].sudo().search([('slide_id', '=', slide.id)], limit=1)
+            if labs and not labs.current_id:
+                raise AccessError(self.env._("Atelier désactivé."))
             if (slide.slide_category != CATEGORY or item["deployment"] != dep.id
                     or item["link"] != slide.lti_link or item["required"]
                     or not usable(dep, member.channel_id.learning_company_id)):
@@ -205,6 +211,12 @@ class Service(models.AbstractModel):
         company = member.channel_id.learning_company_id
         grant = protocol.digest(str(member.id), str(member.learning_started_at), str(member.learning_ends_at))
         revision = protocol.digest(str(slide.id), str(dep.id), item["link"])
+        lab = self.env['training.lab'].sudo().search([('slide_id', '=', slide.id)], limit=1)
+        if lab:
+            self.env.cr.execute('SELECT current_id FROM training_lab WHERE id=%s FOR SHARE SKIP LOCKED', [lab.id])
+            current = self.env.cr.fetchone()
+            protocol.require(current and current[0] and current[0] == lab.current_id.id)
+            revision = protocol.digest(revision, str(current[0]))
         return dep, (company, self.env.user, session, grant, revision, item["link"])
 
     @api.private
@@ -224,3 +236,24 @@ class LearningLaunch(models.AbstractModel):
         if source == "el":
             return self.env["training.elearning.service"]._lti_context(grant, resource, session, origin)
         return super()._resolve(source, grant, resource, session, origin)
+
+    @api.private
+    def _finish(self, pairs, session, origin):
+        hints = dict(pairs)
+        source, member, slide = self.env['training.lti.replay']._locate(
+            session, hints.get('login_hint'), hints.get('lti_message_hint'))
+        result = super()._finish(pairs, session, origin)
+        if source == 'el':
+            lab = self.env['training.lab'].sudo().search([('slide_id', '=', slide)], limit=1)
+            if lab:
+                dep, args, role = self._launch_context(source, member, slide, session, origin)
+                protocol.require(role == protocol.LEARNER and lab.current_id)
+                subject = self.env['training.lti.subject']._for_tool(dep.tool_id, self.env.user)
+                scope = (args[-1], subject, dep.deployment_id, dep.tool_id.client_id)
+                self.env['training.lab.session'].sudo().create(dict(
+                    ticket=core.digest('open', hints['nonce'], *scope), member=member,
+                    expires=fields.Datetime.now() + timedelta(seconds=90),
+                    lab_id=lab.id, version_id=lab.current_id.id, user_id=self.env.uid,
+                    origin=origin, binding=core.digest(*args[3:]),
+                    owner=core.digest(origin, lab.company_id.id, *scope)))
+        return result

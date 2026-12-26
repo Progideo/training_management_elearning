@@ -1,0 +1,7 @@
+<odoo>
+ <record id="group_labs_validator" model="res.groups">
+  <field name="name">Validation NeoPro Labs</field>
+  <field name="privilege_id" ref="training_lti.privilege_lti"/>
+  <field name="implied_ids" eval="[(4,ref('training_elearning.group_elearning_author'))]"/>
+ </record>
+</odoo>

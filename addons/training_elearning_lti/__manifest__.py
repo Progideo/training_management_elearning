@@ -1,11 +1,11 @@
 {'name': 'Training eLearning LTI',
- 'version': '20.0.1.2.0',
+ 'version': '20.0.1.3.1',
  'summary': 'Plateforme LTI et intégrations pédagogiques',
  'category': 'Website/eLearning',
  'author': 'Training Management contributors',
  'website': 'https://github.com/Progideo/training_management_elearning',
  'license': 'LGPL-3',
  'depends': ['training_lti', 'training_elearning'],
- 'data': ['security/ir.access.csv', 'views/activity.xml'],
+ 'data': ['security/labs.xml', 'security/ir.access.csv', 'views/activity.xml', 'views/labs.xml'],
  'installable': True,
  'auto_install': False}

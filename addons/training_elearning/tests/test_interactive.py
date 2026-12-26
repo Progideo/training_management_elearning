@@ -4,7 +4,7 @@ from datetime import timedelta
 from unittest.mock import patch
 from uuid import uuid4
 from odoo import fields
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError, LockError, ValidationError
 from odoo.tests import HttpCase, Form, new_test_user, tagged
 from odoo.addons.training_interactive.tests.test_library import package, h5p_package
 from .test_activities import LessonCase
@@ -268,6 +268,47 @@ class TestAutonomousInteractivePortal(InteractiveCase, HttpCase):
             self.assertNotIn("PRIVATE RUNTIME STATE", hub.text)
             self.assertEqual(self.url_open("/my/learning-interactive/attempt/%s" % config["attempt"]).status_code, 404)
             self.assertIn(self.url_open(file_url).status_code, (403, 404))
+
+    def test_learner_actions_share_the_course_and_passing_locks_are_retried(self):
+        import re
+
+        _course, slide, _version, member = self.interactive()
+        service = type(self.env["training.elearning.service"])
+        membership, modes = service._membership, []
+
+        def traced(records, membership_id, *, history=False, lock=False):
+            if lock:
+                modes.append(lock)
+            return membership(records, membership_id, history=history, lock=lock)
+
+        with patch.object(service, "_membership", traced):
+            attempt = self.start(member, slide)
+            result = {"score": 10, "maximum": 100, "completed": False}
+            attempt._save("state", 1, {"state": {"page": "1"}})
+            attempt._save("incomplete", 2, {"state": {"page": "2"}, "result": result})
+            self.assertEqual(member.completion, 0)
+            attempt._save("completed", 3, {"result": {"score": 90, "maximum": 100, "completed": True}})
+        self.assertEqual(modes, ["save_result", "save_state", "save_state", "save_result"])
+        self.assertEqual(member.completion, 100)
+
+        self.authenticate(self.learner.login, self.learner.login)
+        entry_url = "/my/learning/%s/interactive/%s" % (member.id, slide.id)
+        csrf = re.search(r'name="csrf_token" value="([^"]+)"', self.url_open(entry_url).text).group(1)
+        model = type(self.env["training.elearning.interactive.attempt"])
+        begin = model._start
+        for refusals, status in ((1, 200), (3, 409)):
+            calls = []
+
+            def busy(records, *args, **kwargs):
+                calls.append(args)
+                if len(calls) <= refusals:
+                    raise LockError("Fictional passing lock")
+                return begin(records, *args, **kwargs)
+
+            with patch.object(model, "_start", busy), patch("odoo.http.retrying.time.sleep"):
+                reply = self.url_open(entry_url + "/start", data={"request_key": str(uuid4()), "csrf_token": csrf})
+            self.assertEqual(reply.status_code, status)
+            self.assertEqual(len(calls), refusals + (status == 200))
 
     def test_suspension_blocks_open_reader_and_preserves_saved_evidence(self):
         import json

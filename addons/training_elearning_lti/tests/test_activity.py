@@ -10,7 +10,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from lxml import html
 
 from odoo import Command
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError, LockError, ValidationError
 from odoo.tests import HttpCase, tagged
 from odoo.addons.training_elearning.tests.test_activities import LessonCase
 
@@ -441,6 +441,35 @@ class TestLtiActivity(LessonCase, HttpCase):
                        client='client-m03', subject=self.env['training.lti.subject']._for_tool(self.tool, self.learner))
         item = self.env['training.lab.session']._operate(opening)['config']['items'][0]
         self.assertEqual((item['start'], item['alternative'], item['resource']), (start, other, doc))
+
+    def test_passing_locks_are_retried_and_denials_are_final(self):
+        import os
+
+        key = 'k' * 43
+        sessions = type(self.env['training.lab.session'])
+        for error, status, body in ((LockError('verrou'), 503, {'retry': 'lock'}), (AccessError('retrait'), 403, {})):
+            with patch.dict(os.environ, NEOPRO_LABS_SERVICE_KEY=key), patch.object(sessions, '_operate', side_effect=error):
+                reply = self.url_open('/training/labs/private', data=b'{"op": "read"}',
+                                      headers={'Content-Type': 'application/octet-stream', 'X-Labs-Service': key})
+            self.assertEqual((reply.status_code, reply.json()), (status, body))
+
+        self.service._declare(self.grant.id, self.first.id)
+        self.authenticate(self.learner.login, self.learner.login)
+        csrf = html.fromstring(self.url_open(self.path).text).xpath('//input[@name="csrf_token"]/@value')[0]
+        launches = type(self.env['training.lti.launch'])
+        begin = launches._begin
+        for refusals, status in ((1, 200), (3, 403)):
+            calls = []
+
+            def busy(records, *args):
+                calls.append(args)
+                if len(calls) <= refusals:
+                    raise LockError('verrou')
+                return begin(records, *args)
+
+            with patch.object(launches, '_begin', busy), patch('odoo.http.retrying.time.sleep'):
+                reply = self.url_open(self.path + '/start', data={'csrf_token': csrf})
+            self.assertEqual((reply.status_code, len(calls)), (status, refusals + (status == 200)))
 
     def test_labs_version_and_private_work(self):
         from ..labs_core import BLANK

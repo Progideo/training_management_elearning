@@ -269,7 +269,7 @@ class Service(models.AbstractModel):
 
     @api.private
     def _declare(self, membership_id, slide_id):
-        member, slide, item = self._activity(membership_id, slide_id, lock="save_result")
+        member, slide, item = self._activity(membership_id, slide_id, lock=True)
         if item["kind"] not in ("article", "pdf", "video"):
             raise AccessError(self.env._("This activity requires its own server completion evidence."))
         self.env["slide.slide.partner"]._learning_project(member, slide.id, True)

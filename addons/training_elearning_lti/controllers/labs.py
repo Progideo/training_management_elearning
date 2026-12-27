@@ -42,6 +42,9 @@ class Labs(http.Controller):
                     status = 200
             except FileExistsError:
                 status = 409
-            except (MissingError, KeyError, ValueError, TypeError, AccessError, ValidationError, LockError, MissingError, protocol.Refused):
+            except LockError:
+                # Nothing was stored: Labs may send the same request again.
+                status, result = 503, {'retry': 'lock'}
+            except (MissingError, KeyError, ValueError, TypeError, AccessError, ValidationError, protocol.Refused):
                 pass
         return request.make_json_response(result, status=status, headers=[('Cache-Control', 'no-store')])

@@ -5,7 +5,7 @@ from uuid import uuid4
 from odoo import http
 from odoo.http import request
 from odoo.tools import format_datetime
-from odoo.exceptions import AccessError, MissingError, ValidationError, LockError
+from odoo.exceptions import AccessError, ConcurrencyError, MissingError, ValidationError, LockError
 from odoo.addons.training_interactive.controllers.content import Content as CommonContent, origin
 from .portal import Portal, private
 
@@ -98,7 +98,11 @@ class Interactive(CommonContent):
             return private(request.redirect("/my/learning-interactive/attempt/%s" % attempt.id, code=303))
         except (AccessError, MissingError):
             raise request.not_found() from None
-        except (ValidationError, LockError):
+        except (ValidationError, LockError) as error:
+            environ = request.httprequest.environ
+            tries = environ["training.lock_tries"] = environ.get("training.lock_tries", 0) + 1
+            if isinstance(error, LockError) and tries < 3:
+                raise ConcurrencyError("Course is being updated; retry with a fresh snapshot") from error
             return private(
                 request.make_response("Le lancement ne peut pas être finalisé. Actualisez cette activité.", status=409)
             )

@@ -330,7 +330,8 @@ class LearningService(models.AbstractModel):
             raise AccessError(self.env._("This private course is unavailable."))
         if lock:
             # Keep channel -> membership -> attempt order. Never take the shared
-            # path for administrative mutations. A state-only save writes the attempt.
+            # path for administrative mutations. "save_state" writes the attempt only;
+            # "save_result" also writes this learner's own membership and progress.
             if lock in ("save_state", "save_result"):
                 self.env.cr.execute("SELECT id FROM slide_channel WHERE id=%s FOR SHARE SKIP LOCKED",
                                     [member.channel_id.id])

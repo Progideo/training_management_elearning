@@ -215,7 +215,9 @@ class Service(models.AbstractModel):
         if lab:
             self.env.cr.execute('SELECT current_id FROM training_lab WHERE id=%s FOR SHARE SKIP LOCKED', [lab.id])
             current = self.env.cr.fetchone()
-            protocol.require(current and current[0] and current[0] == lab.current_id.id)
+            if not current:
+                raise LockError(self.env._("Atelier en cours de modification."))
+            protocol.require(current[0] and current[0] == lab.current_id.id)
             revision = protocol.digest(revision, str(current[0]))
         return dep, (company, self.env.user, session, grant, revision, item["link"])
 

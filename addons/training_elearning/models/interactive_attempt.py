@@ -78,7 +78,7 @@ class Attempt(models.Model):
         if not isinstance(request_key, str) or not 16 <= len(request_key) <= 80:
             raise ValidationError(self.env._("Use a valid launch request identifier."))
         with self.env.cr.savepoint():
-            member, slide, _item, version = self._scope(membership_id, slide_id, lock=True)
+            member, slide, _item, version = self._scope(membership_id, slide_id, lock="save_result")
             existing = self.sudo().search([("request_key", "=", request_key)], limit=1)
             if existing:
                 if existing.membership_id != member or existing.slide_id != slide or existing.actor_id != self.env.user:
@@ -119,8 +119,10 @@ class Attempt(models.Model):
     @api.private
     def _save(self, key, revision, payload):
         with self.env.cr.savepoint():
-            # Only a result can project progress onto the membership.
-            mode = "save_state" if isinstance(payload, dict) and "result" not in payload else "save_result"
+            # Only a completed result can project progress onto the membership.
+            result = payload.get("result") if isinstance(payload, dict) else None
+            completed = isinstance(result, dict) and result.get("completed")
+            mode = "save_result" if completed else "save_state"
             member, slide, item, version = self._authorize(lock=mode)
             self.lock_for_update()
             self.invalidate_recordset()

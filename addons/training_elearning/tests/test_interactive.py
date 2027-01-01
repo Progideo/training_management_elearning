@@ -139,9 +139,21 @@ class TestAutonomousInteractive(InteractiveCase):
         lease, _token = self.env["training.elearning.lease"].with_user(self.learner)._issue(version, second)
         self.assertEqual(lease._content_snapshot()["course"], ["FICTIONAL PART ONE"])
         self.assertEqual(second._snapshot()["state"], {}, "the other state is never copied into this attempt")
-        # A new attempt replaces the shared work, even when it is still empty.
-        self.start(member, one, new=True)
-        self.assertEqual(second._course_states(), [])
+        # A new empty attempt never hides the saved work, and unfinished work never hides finished work.
+        again = self.start(member, one, new=True)
+        self.assertEqual(second._course_states(), ["FICTIONAL PART ONE"])
+        again._save(
+            "done",
+            1,
+            {
+                "state": {"cmi": {"suspend_data": "FICTIONAL PART ONE, FINISHED"}},
+                "result": {"score": 100, "maximum": 100, "completed": True},
+            },
+        )
+        self.assertEqual(second._course_states(), ["FICTIONAL PART ONE, FINISHED"])
+        third = self.start(member, one, new=True)
+        third._save("third", 1, {"state": {"cmi": {"suspend_data": "FICTIONAL RESTART"}}})
+        self.assertEqual(second._course_states(), ["FICTIONAL PART ONE, FINISHED"])
         with self.assertRaises(AccessError):
             second.with_user(self.other)._course_states()
         # Another course access of the same learner stays separate.
@@ -270,6 +282,7 @@ class TestAutonomousInteractivePortal(InteractiveCase, HttpCase):
         page = self.url_open(entry_url).text
         self.assertIn("Seuil : 70 % · atteint", page)
         self.assertIn("Refaire le module", page)
+        self.assertIn("Revoir mon travail", page)
         self.assertNotIn("Recommencer à zéro", page)
         self.assertIn("PRIVATE RUNTIME STATE", self.url_open(source).text)
         native_file = (

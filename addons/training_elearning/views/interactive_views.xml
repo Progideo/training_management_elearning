@@ -21,11 +21,16 @@
                   Vous pouvez le refaire autant de fois que nécessaire : une fois <t t-if="threshold is not None">réussi</t><t t-else="">terminé</t>, l’acquis est conservé.
                 </p>
                 <div t-if="available" class="d-flex flex-wrap gap-2 mt-1">
+                  <form t-if="reviewable" method="post" t-att-action="'/my/learning/%s/interactive/%s/start' % (member_id, slide_id)">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input type="hidden" name="request_key" t-att-value="request_key"/>
+                    <button class="btn btn-primary" type="submit">Revoir mon travail</button>
+                  </form>
                   <form method="post" t-att-action="'/my/learning/%s/interactive/%s/start' % (member_id, slide_id)">
                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                     <input type="hidden" name="request_key" t-att-value="request_key if resumable else new_key"/>
                     <input t-if="not resumable" type="hidden" name="new" value="1"/>
-                    <button class="btn btn-primary" type="submit"><t t-if="resumable">Reprendre le module</t><t t-elif="attempts">Refaire le module</t><t t-else="">Commencer le module</t></button>
+                    <button t-attf-class="btn #{'btn-outline-primary' if reviewable else 'btn-primary'}" type="submit"><t t-if="resumable">Reprendre le module</t><t t-elif="attempts">Refaire le module</t><t t-else="">Commencer le module</t></button>
                   </form>
                   <form t-if="resumable" method="post" t-att-action="'/my/learning/%s/interactive/%s/start' % (member_id, slide_id)">
                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
@@ -35,6 +40,7 @@
                   </form>
                 </div>
                 <p t-if="available and resumable" class="small mb-0">« Reprendre » rouvre la tentative en cours là où vous l’avez laissée.</p>
+                <p t-if="available and reviewable" class="small mb-0">« Revoir » rouvre vos réponses. « Refaire » commence une nouvelle tentative, sans effacer la précédente.</p>
                 <p t-if="not available" class="small mb-0">Le module n’est pas disponible pour le moment (accès terminé ou prérequis à terminer). Vos tentatives et votre score restent conservés.</p>
               </div>
               <div t-if="threshold is not None" class="o_learning_best">

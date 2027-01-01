@@ -123,8 +123,9 @@ class Attempt(models.Model):
     def _course_states(self):
         """Resume data of this learner in the other SCORM contents of the same course access.
 
-        Read-only input for a content split into several activities. Only the current
-        attempt of each other lesson of the plan is given, never another learner's work.
+        Read-only input for a content split into several activities. Each other lesson of
+        the plan gives its latest completed attempt, or else its latest saved one: doing an
+        activity again must not hide the finished work. Another learner's work is never given.
         """
         member, slide, _item, version = self._authorize()
         if version.sudo().resource_id.format != "scorm12":
@@ -134,22 +135,23 @@ class Attempt(models.Model):
         for item in member._learning_plan()["slides"]:
             if item["kind"] != "interactive" or item["id"] == slide.id:
                 continue
-            other = self.sudo().search(
+            event = invalidations._latest(member, item["id"])
+            others = self.sudo().search(
                 [
                     ("membership_id", "=", member.id),
                     ("slide_id", "=", item["id"]),
                     ("actor_id", "=", self.env.uid),
+                    ("id", ">", (event.barrier or {}).get("interactive_max_id", 0) if event else 0),
                 ],
-                order="number desc",
-                limit=1,
+                order="completed desc, number desc",
             )
-            if not other or other.version_id.resource_id.format != "scorm12":
-                continue
-            event = invalidations._latest(member, item["id"])
-            if event and other.id <= (event.barrier or {}).get("interactive_max_id", 0):
-                continue
-            data = (json.loads(other.state_json or "{}").get("cmi") or {}).get("suspend_data")
-            if not isinstance(data, str) or not data:
+            data = None
+            for other in others:
+                if other.version_id.resource_id.format == "scorm12":
+                    data = (json.loads(other.state_json or "{}").get("cmi") or {}).get("suspend_data")
+                if isinstance(data, str) and data:
+                    break
+            else:
                 continue
             size += len(data)
             if size > COURSE_STATES_LIMIT:

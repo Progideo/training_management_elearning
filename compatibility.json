@@ -6,7 +6,7 @@
     "commit": "b9e7dddf4867f5840e9bda7f22450c1e992c14b9"
   },
   "autonomous_addons": {
-    "training_elearning": "20.0.1.26.2",
+    "training_elearning": "20.0.1.26.3",
     "training_elearning_survey": "20.0.1.8.2",
     "training_elearning_sale": "20.0.1.13.5"
   },

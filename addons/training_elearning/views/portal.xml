@@ -81,31 +81,28 @@
                 <p t-if="not chapter['final']" class="small fw-bold mb-0">Chapitre <t t-out="chapter['number']"/> sur <t t-out="chapter_count"/> · <t t-if="chapter['done']">terminé</t><t t-else="">en cours</t></p>
                 <h2 id="learning-chapter-title" class="h4 mb-0"><t t-if="chapter['final']">Évaluation finale</t><t t-else="" t-out="chapter['name']"/></h2>
               </div>
-              <t t-foreach="[('course', 'Cours'), ('practice', 'TP'), ('exercise', 'Exercices')] if not chapter['final'] else [('exercise', '')]" t-as="part">
-                <t t-set="part_items" t-value="[i for i in chapter['items'] if i['part'] == part[0]]"/>
-                <div t-if="part_items" class="o_learning_part p-3">
-                  <h3 t-if="part[1]" class="h6 mb-1" t-out="part[1]"/>
-                  <div t-foreach="part_items" t-as="item" class="o_learning_item">
-                    <span class="o_learning_kind"><t t-if="item['kind'] == 'article'">Lecture</t><t t-elif="item['kind'] == 'pdf'">PDF</t><t t-elif="item['kind'] == 'video'">Vidéo</t><t t-elif="item['kind'] == 'task'">TP</t><t t-elif="item['kind'] == 'exam'">Examen</t><t t-else="">Interactif</t></span>
-                    <div class="flex-grow-1">
-                      <a t-if="item['available']" t-att-href="item['url']" class="fw-bold" t-out="item['title']"/>
-                      <strong t-else="" t-out="item['title']"/>
-                      <div t-foreach="item.get('entries') or []" t-as="entry" class="small"><a t-att-href="entry['url']"><t t-if="item['kind'] == 'task'">Mon rendu</t><t t-else="">Mes scores et tentatives</t></a><t t-if="entry['date']"> · <t t-out="entry['date']" t-options="{'widget': 'date'}"/></t></div>
-                      <div class="small">
-                        <t t-if="item['required']">Obligatoire</t><t t-else="">Facultatif</t>
-                        <t t-if="item['status'].get('score') is not None"> · meilleur score <t t-out="round(item['status']['score'])"/> %</t>
-                      </div>
+              <!-- Course order: a video may come before or after the practical work it goes with. -->
+              <div t-if="chapter['items']" class="o_learning_part p-3">
+                <div t-foreach="chapter['items']" t-as="item" class="o_learning_item">
+                  <span class="o_learning_kind"><t t-if="item['kind'] == 'article'">Lecture</t><t t-elif="item['kind'] == 'pdf'">PDF</t><t t-elif="item['kind'] == 'video'">Vidéo</t><t t-elif="item['kind'] == 'task'">TP</t><t t-elif="item['kind'] == 'exam'">Examen</t><t t-else="">Interactif</t></span>
+                  <div class="flex-grow-1">
+                    <a t-if="item['available']" t-att-href="item['url']" class="fw-bold" t-out="item['title']"/>
+                    <strong t-else="" t-out="item['title']"/>
+                    <div t-foreach="item.get('entries') or []" t-as="entry" class="small"><a t-att-href="entry['url']"><t t-if="item['kind'] == 'task'">Mon rendu</t><t t-else="">Mes scores et tentatives</t></a><t t-if="entry['date']"> · <t t-out="entry['date']" t-options="{'widget': 'date'}"/></t></div>
+                    <div class="small">
+                      <t t-if="item['required']">Obligatoire</t><t t-else="">Facultatif</t>
+                      <t t-if="item['status'].get('score') is not None"> · meilleur score <t t-out="round(item['status']['score'])"/> %</t>
                     </div>
-                    <span t-if="item['status']['complete']" class="small o_learning_state_done">Terminé</span>
-                    <span t-elif="item['status'].get('waiting_correction')" class="small o_learning_state_done">Rendu · en correction</span>
-                    <span t-elif="item['status'].get('revision_requested')" class="small o_learning_state_wait">Révision demandée</span>
-                    <span t-elif="item['done']" class="small o_learning_state_done">Fait</span>
-                    <span t-elif="item['status'].get('unavailable')" class="small o_learning_state_todo">Indisponible</span>
-                    <a t-elif="item['available'] and not expired" t-att-href="item['url']" class="btn btn-sm btn-primary">Commencer</a>
-                    <span t-else="" class="small o_learning_state_todo">À faire</span>
                   </div>
+                  <span t-if="item['status']['complete']" class="small o_learning_state_done">Terminé</span>
+                  <span t-elif="item['status'].get('waiting_correction')" class="small o_learning_state_done">Rendu · en correction</span>
+                  <span t-elif="item['status'].get('revision_requested')" class="small o_learning_state_wait">Révision demandée</span>
+                  <span t-elif="item['done']" class="small o_learning_state_done">Fait</span>
+                  <span t-elif="item['status'].get('unavailable')" class="small o_learning_state_todo">Indisponible</span>
+                  <a t-elif="item['available'] and not expired" t-att-href="item['url']" class="btn btn-sm btn-primary">Commencer</a>
+                  <span t-else="" class="small o_learning_state_todo">À faire</span>
                 </div>
-              </t>
+              </div>
             </section>
             <nav t-if="chapter" aria-label="Chapitres" class="d-flex justify-content-between flex-wrap gap-2">
               <a t-if="previous" class="btn btn-outline-primary" t-att-href="'/my/learning/%s?chapter=%s' % (member.id, previous['key'])">← Précédent</a><span t-else=""/>

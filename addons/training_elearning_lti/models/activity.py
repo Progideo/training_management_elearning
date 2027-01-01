@@ -172,8 +172,10 @@ class Service(models.AbstractModel):
             free = member.sudo().learning_free_chapters
             for chapter in chapters:
                 chapter["locked"] = not (opened or free)
-                chapter["done"] = all(i["done"] for i in chapter["items"] if i["kind"] != "lti")
-                opened = opened and chapter["done"]
+                required = [i for i in chapter["items"] if i["required"]]
+                others = [i for i in chapter["items"] if i["kind"] != "lti"]
+                chapter["done"] = all(i["done"] for i in required or others)
+                opened = opened and (chapter["done"] or not required)
         return chapters
 
     @api.private

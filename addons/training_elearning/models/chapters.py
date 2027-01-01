@@ -1,7 +1,7 @@
 """Chapters of an autonomous course: the course sections, completed in order.
 
 A chapter is a section of the course (``slide.slide`` category). It is done when its
-lessons are consulted and its practical work and exercises are done, whatever the
+required lessons are consulted and its practical work and exercises are done, whatever the
 score: a submitted practical work counts even before its correction. A chapter opens
 when the previous ones are done, unless the access keeps every chapter open. The exams of the last chapter form a final step,
 open once every chapter is done.
@@ -71,7 +71,10 @@ class Service(models.AbstractModel):
         opened = True
         free = member.sudo().learning_free_chapters
         for index, chapter in enumerate(chapters, start=1):
-            done = all(i["done"] for i in chapter["items"])
+            # An optional activity never holds the next chapter. A chapter made only of
+            # optional activities is done once they are, but does not hold it either.
+            required = [i for i in chapter["items"] if i["required"]]
+            done = all(i["done"] for i in required or chapter["items"])
             result.append(
                 {
                     "key": str(index),
@@ -83,7 +86,7 @@ class Service(models.AbstractModel):
                     "final": False,
                 }
             )
-            opened = opened and done
+            opened = opened and (done or not required)
         if final:
             result.append(
                 {

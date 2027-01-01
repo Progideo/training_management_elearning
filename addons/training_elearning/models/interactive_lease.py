@@ -34,7 +34,8 @@ class Lease(models.Model):
         lease = self.sudo()
         if not lease.learning_attempt_id:
             return super()._content_snapshot()
-        return lease.learning_attempt_id.with_user(lease.user_id)._snapshot()
+        attempt = lease.learning_attempt_id.with_user(lease.user_id)
+        return {**attempt._snapshot(), "course": attempt._course_states()}
 
     @api.private
     def _player_context(self):

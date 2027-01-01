@@ -8,6 +8,9 @@ from odoo.exceptions import AccessError, ValidationError
 from odoo.addons.training_interactive.services.events import encode_report, validate_result
 from odoo.addons.training_catalog.models.training_deletion import require_evidence_deletion
 
+# Characters of resume data passed from the other contents of a course.
+COURSE_STATES_LIMIT = 1_000_000
+
 
 def encode(value, env):
     try:
@@ -115,6 +118,46 @@ class Attempt(models.Model):
             "state": json.loads(attempt.state_json),
             "result": json.loads(attempt.result_json),
         }
+
+    @api.private
+    def _course_states(self):
+        """Resume data of this learner in the other SCORM contents of the same course access.
+
+        Read-only input for a content split into several activities. Each other lesson of
+        the plan gives its latest completed attempt, or else its latest saved one: doing an
+        activity again must not hide the finished work. Another learner's work is never given.
+        """
+        member, slide, _item, version = self._authorize()
+        if version.sudo().resource_id.format != "scorm12":
+            return []
+        invalidations = self.env["training.elearning.acquisition.invalidation"]
+        states, size = [], 0
+        for item in member._learning_plan()["slides"]:
+            if item["kind"] != "interactive" or item["id"] == slide.id:
+                continue
+            event = invalidations._latest(member, item["id"])
+            others = self.sudo().search(
+                [
+                    ("membership_id", "=", member.id),
+                    ("slide_id", "=", item["id"]),
+                    ("actor_id", "=", self.env.uid),
+                    ("id", ">", (event.barrier or {}).get("interactive_max_id", 0) if event else 0),
+                ],
+                order="completed desc, number desc",
+            )
+            data = None
+            for other in others:
+                if other.version_id.resource_id.format == "scorm12":
+                    data = (json.loads(other.state_json or "{}").get("cmi") or {}).get("suspend_data")
+                if isinstance(data, str) and data:
+                    break
+            else:
+                continue
+            size += len(data)
+            if size > COURSE_STATES_LIMIT:
+                break
+            states.append(data)
+        return states
 
     @api.private
     def _save(self, key, revision, payload):

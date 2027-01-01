@@ -39,6 +39,31 @@ class TestChapters(ChapterCase):
         self.assertEqual([c["locked"] for c in service._chapters(member)], [False, False])
         self.assertEqual(service._activity(member.id, second.id)[1], second)
 
+    def test_optional_activities_never_hold_the_next_chapter(self):
+        course = self.course()
+        slides = self.env["slide.slide"].with_user(self.manager)
+        for number in (1, 2, 3):
+            slides.create(
+                {
+                    "name": "Fictional chapter %s" % number,
+                    "channel_id": course.id,
+                    "is_category": True,
+                    "sequence": number * 10,
+                }
+            )
+        required = self.article(course, name="Fictional required", sequence=11)
+        self.article(course, name="Fictional optional", sequence=12, learning_optional=True)
+        self.article(course, name="Fictional optional alone", sequence=21, learning_optional=True)
+        self.article(course, name="Fictional last", sequence=31)
+        course.action_learning_publish()
+        member = self.member(course)
+        service = self.env["training.elearning.service"].with_user(self.learner)
+        self.assertEqual([c["locked"] for c in service._chapters(member)], [False, True, True])
+        service._declare(member.id, required.id)
+        chapters = service._chapters(member)
+        self.assertEqual([c["locked"] for c in chapters], [False, False, False])
+        self.assertEqual([c["done"] for c in chapters], [True, False, False])
+
     def test_converted_access_keeps_every_chapter_open(self):
         _course, _first, second, member = self.chaptered()
         member.with_user(self.manager).action_learning_open_chapters("Fictional converted access")
@@ -78,5 +103,6 @@ class TestChapterPage(ChapterCase, HttpCase):
         self.assertIn("Fictional chapter two", page.text, "the guide lists every chapter")
         self.assertIn("Fictional first lesson", page.text)
         self.assertNotIn("Fictional second lesson", page.text, "only the current chapter is shown")
+        self.assertNotIn(">Exercices<", page.text, "activities keep the course order, without groups by type")
         locked = self.url_open("/my/learning/%s?chapter=2" % member.id)
         self.assertNotIn("Fictional second lesson", locked.text, "a locked chapter cannot be opened")

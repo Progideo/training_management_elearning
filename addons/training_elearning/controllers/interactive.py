@@ -76,6 +76,10 @@ class Interactive(CommonContent):
                 "best": max(scores) if scores else None,
                 # « Reprendre » reopens the latest attempt: worth offering while it is unfinished.
                 "resumable": bool(rows) and rows[0]["open"],
+                # A finished SCORM content keeps its answers: the learner can read them again.
+                "reviewable": bool(rows)
+                and not rows[0]["open"]
+                and attempts[0].version_id.resource_id.format == "scorm12",
                 "duration": Portal._duration(slide.completion_time),
                 "timezone": tz,
                 "attempts": rows,

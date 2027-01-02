@@ -18,4 +18,11 @@
     </div></div>
   </div>
 </t></template>
+ <!-- A running exam: the clock goes on while the learner writes, and the dialog says so. -->
+ <template id="exam_remark" inherit_id="training_mock_exam.exam_attempt" name="Remark during an online exam">
+  <xpath expr="//div[hasclass('o_survey_timer_container')]" position="before">
+   <button t-if="answer.learning_membership_id" type="button" class="btn btn-sm btn-outline-light rounded-0 flex-shrink-0 o_learning_exam_remark" data-remark-url="/my/learning-remark" t-attf-data-remark-page="/my/learning-exams/#{answer.id}" t-att-data-remark-csrf="request.csrf_token()" data-remark-position=".tm_position" data-remark-note="Le chronomètre continue pendant que vous écrivez.">Une remarque ?</button>
+   <script t-if="answer.learning_membership_id" type="text/javascript" defer="defer" src="/training_interactive/static/src/remark.js"/>
+  </xpath>
+ </template>
 </odoo>

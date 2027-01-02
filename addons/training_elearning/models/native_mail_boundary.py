@@ -19,6 +19,7 @@ class Mail(models.Model):
             "training.elearning.review.notice",
             "training.elearning.certificate.notice",
             "training.elearning.reminder",
+            "training.elearning.remark",
         ):
             if self.env[model].sudo().search_count([("mail_id", "=", self.id)], limit=1):
                 return True

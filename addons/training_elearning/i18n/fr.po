@@ -6,6 +6,30 @@ msgstr ""
 
 #. module: training_elearning
 #. odoo-python
+#: code:addons/training_elearning/models/remark.py:0
+msgid "Give the author an email address first."
+msgstr "Donnez d’abord une adresse électronique à l’auteur."
+
+#. module: training_elearning
+#. odoo-python
+#: code:addons/training_elearning/models/remark.py:0
+msgid "Only the follow-up of a remark can be changed."
+msgstr "Seul le suivi d’une remarque peut être modifié."
+
+#. module: training_elearning
+#. odoo-python
+#: code:addons/training_elearning/models/remark.py:0
+msgid "Write a remark of 4,000 characters at most."
+msgstr "Écrivez une remarque de 4 000 caractères au plus."
+
+#. module: training_elearning
+#. odoo-python
+#: code:addons/training_elearning/models/remark.py:0
+msgid "Choose a listed kind of remark."
+msgstr "Choisissez un type de remarque de la liste."
+
+#. module: training_elearning
+#. odoo-python
 #: code:addons/training_elearning/models/course.py:0
 msgid "eLearning coordination permission is required."
 msgstr "Le droit de coordination eLearning est requis."

@@ -84,4 +84,4 @@ Suite : [invitations natives et transport confiné](docs/J20-native-invitations-
 
 Suite : [composition complète et preuves de restauration](docs/J21-final-release-qualification.md).
 
-Suite : [navigation et page d’accueil du parcours](docs/J30-navigation-and-welcome.md).
+Suite : [navigation et page d’accueil du parcours](docs/J30-navigation-and-welcome.md), puis [remarques des apprenants à l’auteur](docs/J31-remarques-auteur.md).

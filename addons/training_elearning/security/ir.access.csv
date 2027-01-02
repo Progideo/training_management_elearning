@@ -70,3 +70,6 @@ acquisition_invalidate_wizard,Acquisition decision form,training.elearning.acqui
 acquisition_invalidate_scope,Acquisition decision company,training.elearning.acquisition.invalidate,,crud,"[('company_id','in',company_ids)] if user.active else [('id','=',0)]"
 reminder_pedagogy,Private scoped notifications,training.elearning.reminder,training_elearning.group_elearning_pedagogy_manager,r,
 reminder_company,Scoped notification company boundary,training.elearning.reminder,,crud,"[('company_id','in',company_ids)] if user.active else [('id','=',0)]"
+remark_author,Learner remarks follow-up,training.elearning.remark,training_elearning.group_elearning_author,ru,"[('company_id','in',company_ids)]"
+remark_manager,Learner remarks administration,training.elearning.remark,training_elearning.group_elearning_manager,rud,"[('company_id','in',company_ids)]"
+remark_scope,Learner remarks company scope,training.elearning.remark,,crud,"[('company_id','in',company_ids)]"

@@ -154,3 +154,12 @@
         .o_learning_welcome_text { font-size: 1.1rem; }
     }
 }
+
+// Remark to the author: same place on every page, above the action bar of a phone.
+.o_learning_remark {
+    position: fixed; right: 1rem; bottom: 1rem; z-index: 20; border-radius: 0; box-shadow: 0 .2rem .6rem rgba(0, 0, 0, .25);
+    @media print { display: none; }
+}
+@media (max-width: 767.98px) {
+    body:has(.o_learning_bar) .o_learning_remark { bottom: 5.5rem; }
+}

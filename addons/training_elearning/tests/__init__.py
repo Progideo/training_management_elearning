@@ -21,3 +21,4 @@ from . import test_my_courses
 from . import test_chapters
 from . import test_cron_choice
 from . import test_navigation
+from . import test_remark

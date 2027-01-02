@@ -22,3 +22,4 @@ from . import my_courses
 from . import chapters
 from . import navigation
 from . import practical_page
+from . import remark

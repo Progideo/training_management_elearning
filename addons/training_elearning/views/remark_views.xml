@@ -1,0 +1,109 @@
+<odoo>
+  <record id="course_form_author" model="ir.ui.view">
+    <field name="name">training.elearning.course.form.author</field>
+    <field name="model">slide.channel</field>
+    <field name="inherit_id" ref="training_elearning.course_form"/>
+    <field name="arch" type="xml">
+      <field name="learning_company_id" position="before">
+        <field name="learning_author_id" placeholder="Reçoit les remarques des apprenants" context="{'show_email': True}"/>
+      </field>
+    </field>
+  </record>
+  <record id="remark_list" model="ir.ui.view">
+    <field name="name">training.elearning.remark.list</field>
+    <field name="model">training.elearning.remark</field>
+    <field name="arch" type="xml">
+      <list create="0" decoration-bf="state == 'new'">
+        <field name="create_date" string="Reçue le"/>
+        <field name="course_id"/>
+        <field name="slide_id"/>
+        <field name="place" optional="show" width="220px"/>
+        <field name="kind"/>
+        <field name="message" width="340px"/>
+        <field name="learner_id"/>
+        <field name="author_id" optional="hide"/>
+        <field name="state" widget="badge" decoration-info="state == 'new'" decoration-warning="state == 'todo'" decoration-success="state == 'done'"/>
+      </list>
+    </field>
+  </record>
+  <record id="remark_form" model="ir.ui.view">
+    <field name="name">training.elearning.remark.form</field>
+    <field name="model">training.elearning.remark</field>
+    <field name="arch" type="xml">
+      <form create="0" string="Remarque d’un apprenant">
+        <header><field name="state" widget="statusbar" options="{'clickable': '1'}"/></header>
+        <sheet>
+          <group>
+            <group>
+              <field name="learner_id"/>
+              <field name="learner_email" widget="email"/>
+              <field name="create_date" string="Reçue le"/>
+              <field name="kind"/>
+            </group>
+            <group>
+              <field name="course_id"/>
+              <field name="slide_id"/>
+              <field name="place"/>
+              <field name="content_version"/>
+              <field name="author_id"/>
+            </group>
+          </group>
+          <separator string="Remarque"/>
+          <field name="message" nolabel="1"/>
+          <separator string="Suivi interne"/>
+          <field name="note" nolabel="1" placeholder="Décision, correction faite… L’apprenant ne voit pas cette note."/>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="remark_search" model="ir.ui.view">
+    <field name="name">training.elearning.remark.search</field>
+    <field name="model">training.elearning.remark</field>
+    <field name="arch" type="xml">
+      <search>
+        <field name="message"/>
+        <field name="course_id"/>
+        <field name="slide_id"/>
+        <field name="learner_id"/>
+        <field name="author_id"/>
+        <filter name="open" string="Non traitées" domain="[('state', '!=', 'done')]"/>
+        <filter name="group_course" string="Module" context="{'group_by': 'course_id'}"/>
+        <filter name="group_kind" string="Type" context="{'group_by': 'kind'}"/>
+      </search>
+    </field>
+  </record>
+  <record id="remark_action" model="ir.actions.act_window">
+    <field name="name">Remarques des apprenants</field>
+    <field name="res_model">training.elearning.remark</field>
+    <field name="view_mode">list,form</field>
+    <field name="context">{'search_default_open': 1}</field>
+  </record>
+  <menuitem id="learning_remarks" name="Remarques des apprenants" parent="learning_followup" action="remark_action" groups="training_elearning.group_elearning_author" sequence="5"/>
+
+  <record id="remark_mail" model="mail.template">
+    <field name="name">eLearning : remarque d’un apprenant</field>
+    <field name="model_id" ref="model_training_elearning_remark"/>
+    <field name="subject">Remarque sur {{ object.course_id.name }}{{ object.slide_id and ' · ' + object.slide_id.name or '' }}</field>
+    <field name="email_from">{{ object.company_id.partner_id.email_formatted or user.partner_id.email_formatted }}</field>
+    <field name="reply_to">{{ object.learner_id.email_formatted or '' }}</field>
+    <field name="auto_delete" eval="False"/>
+    <field name="body_html" type="html"><div>
+<p><t t-out="object.learner_id.name or ''"/> a envoyé une remarque<t t-if="object.kind"> (<t t-out="dict(object._fields['kind'].selection).get(object.kind)"/>)</t>.</p>
+<blockquote style="margin:0 0 16px;padding:8px 16px;border-left:4px solid #00509d;white-space:pre-wrap" t-out="object.message or ''"/>
+<p>Module : <t t-out="object.course_id.name or ''"/><t t-if="object.slide_id"><br/>Activité : <t t-out="object.slide_id.name"/></t><t t-if="object.place"><br/>Étape : <t t-out="object.place"/></t><t t-if="object.content_version"><br/>Version du contenu : <t t-out="object.content_version"/></t></p>
+<p>Votre réponse à ce courriel est adressée à l’apprenant. Le suivi se fait dans Odoo : Apprentissage autonome, Suivi, Remarques des apprenants.</p>
+</div></field>
+  </record>
+
+  <!-- Every page of an online course, whatever the addon that draws it. The reader and a running exam
+       have their own button in their header. -->
+  <template id="remark_button" inherit_id="portal.frontend_layout" name="Remark to the author">
+    <xpath expr="//div[@id='wrapwrap']" position="after">
+      <t t-set="remark_page" t-value="request.httprequest.path if request else ''"/>
+      <t t-if="not status_code and (remark_page.startswith('/my/learning/') or (remark_page.startswith('/my/learning-exams/') and result))">
+        <button type="button" class="btn btn-primary o_learning_remark" data-remark-url="/my/learning-remark" t-att-data-remark-page="remark_page" t-att-data-remark-csrf="request.csrf_token()">Une remarque ?</button>
+        <script type="text/javascript" defer="defer" src="/training_interactive/static/src/remark.js"/>
+      </t>
+    </xpath>
+  </template>
+</odoo>

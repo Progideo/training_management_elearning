@@ -75,19 +75,16 @@ class Portal(http.Controller):
         try:
             service = request.env["training.elearning.service"].with_context(learning_chapters={})
             member = service._membership(membership_id, history=True)
+            expired = member.learning_ends_at <= fields.Datetime.now()
+            path = service._course_path(member)
+            if path and path["welcome"] and chapter is None and not expired:
+                # The first visit starts with the welcome page of the curriculum.
+                if not request.env["training.elearning.path.service"]._started(path["modules"]):
+                    return private(request.redirect(path["welcome"], code=303))
             chapters = service._chapters(member)
             for row in chapters:
                 for item in row["items"]:
-                    item["available"] = False
-                    if not row["locked"]:
-                        try:
-                            if item["kind"] == "task":
-                                request.env["training.elearning.practical.service"]._context(member.id, item["id"])
-                            else:
-                                service._activity(member.id, item["id"])
-                            item["available"] = True
-                        except AccessError:
-                            pass
+                    item["available"] = service._available(member, row, item)
                     item["url"] = service._activity_url(member, item)
                     # After the access ends, the chapters still lead to the learner's own
                     # work and scores (the separate history page was retired on 5 December 2026).
@@ -101,6 +98,8 @@ class Portal(http.Controller):
             position = chapters.index(shown) if shown else 0
             following = chapters[position + 1] if shown and position + 1 < len(chapters) else None
             resume = next((i for i in current["items"] if not i["done"] and i["available"]), None) if current else None
+            # An interactive activity resumes in its reader, without an intermediate page.
+            resume_step = service._step(member, current, resume, current) if resume else None
             tz = request.env.user.tz or "UTC"
             company = member.channel_id.sudo().learning_company_id or request.env.company
             # The course title, without the edition named in the eLearning channel.
@@ -117,7 +116,9 @@ class Portal(http.Controller):
                         "previous": chapters[position - 1] if shown and position > 0 else None,
                         "following": following,
                         "resume": resume,
-                        "path": self._course_path(member),
+                        "resume_step": resume_step,
+                        "path": path,
+                        "menu": service._menu(member, path, chapter=shown["key"] if shown else None),
                         # « My courses » belongs to Training Management when it is installed.
                         "courses_url": "/my/trainings" if "training.enrollment" in request.env else "/my/learning",
                         "progress": member._learning_progress(),
@@ -133,7 +134,7 @@ class Portal(http.Controller):
                         "page_percentage": service._chapter_progress(member),
                         "done_chapters": len([c for c in chapters if c["done"] and not c["final"]]),
                         "chapter_count": len([c for c in chapters if not c["final"]]),
-                        "expired": member.learning_ends_at <= fields.Datetime.now(),
+                        "expired": expired,
                         "access_ends_at": format_datetime(
                             request.env, member.learning_ends_at, tz=tz, dt_format="d MMMM y"
                         ),
@@ -147,26 +148,6 @@ class Portal(http.Controller):
             )
         except (AccessError, MissingError):
             raise request.not_found() from None
-
-    @staticmethod
-    def _course_path(member):
-        """Learning path this course belongs to for the person, with its modules."""
-        items = request.env["training.elearning.path.item"].sudo().search([("membership_id", "=", member.id)])
-        for registration in items.registration_id:
-            try:
-                data = request.env["training.elearning.path.service"]._view(registration.id)
-            except (AccessError, MissingError):
-                continue
-            rows = data["summary"]["rows"]
-            index = next((n for n, row in enumerate(rows, start=1) if row["member"] == member.id), 0)
-            return {
-                "name": data["name"],
-                "url": "/my/learning-paths/%s" % registration.id,
-                "index": index,
-                "count": len(rows),
-                "modules": [dict(row, current=row["member"] == member.id) for row in rows],
-            }
-        return False
 
     @http.route("/my/learning/<int:membership_id>/history", type="http", auth="user", website=True, methods=["GET"])
     def history(self, membership_id, **kw):
@@ -190,56 +171,12 @@ class Portal(http.Controller):
 
     @staticmethod
     def _activity_frame(member, slide_id):
-        """Where an activity stands in its course: chapter, neighbours and the chapter's activities."""
+        """Where an activity stands in its course: chapter, neighbours and course menu."""
         service = request.env["training.elearning.service"].with_context(learning_chapters={})
         chapters = service._chapters(member)
-        flat = [(chapter, item) for chapter in chapters for item in chapter["items"]]
-        index = next(n for n, (_chapter, item) in enumerate(flat) if item["id"] == slide_id)
-        chapter, item = flat[index]
-
-        def available(row, entry):
-            if row["locked"]:
-                return False
-            try:
-                if entry["kind"] == "task":
-                    request.env["training.elearning.practical.service"]._context(member.id, entry["id"])
-                else:
-                    service._activity(member.id, entry["id"])
-            except AccessError:
-                return False
-            return True
-
-        def chapter_label(row):
-            return "Évaluation finale" if row["final"] else "Chapitre %s · %s" % (row["number"], row["name"])
-
-        def neighbour(position):
-            if not 0 <= position < len(flat):
-                return False
-            row, entry = flat[position]
-            return {
-                "label": entry["title"] if row is chapter else chapter_label(row),
-                "url": service._activity_url(member, entry),
-                "open": available(row, entry),
-            }
-
-        items = []
-        for entry in chapter["items"]:
-            if entry["id"] == slide_id:
-                state = "Terminé" if entry["done"] else "En cours"
-            elif entry["done"]:
-                state = "Terminé"
-            elif not entry["required"]:
-                state = "Facultatif"
-            else:
-                state = "À faire"
-            items.append(
-                dict(
-                    entry,
-                    current=entry["id"] == slide_id,
-                    state=state,
-                    url=service._activity_url(member, entry) if available(chapter, entry) else False,
-                )
-            )
+        chapter = next(c for c in chapters if any(i["id"] == slide_id for i in c["items"]))
+        item = next(i for i in chapter["items"] if i["id"] == slide_id)
+        path = service._course_path(member)
         remaining = [i for i in chapter["items"] if i["required"] and not i["done"]]
         title = member.channel_id.sudo().training_course_id.name or member.channel_id.name
         company = member.channel_id.sudo().learning_company_id or request.env.company
@@ -247,12 +184,11 @@ class Portal(http.Controller):
             "course_title": title,
             "courses_url": "/my/trainings" if "training.enrollment" in request.env else "/my/learning",
             "chapter": chapter,
-            "chapter_label": chapter_label(chapter),
+            "chapter_label": service._chapter_label(chapter),
             "chapter_count": len([c for c in chapters if not c["final"]]),
-            "chapter_items": items,
+            "menu": service._menu(member, path, chapter=chapter["key"], slide_id=slide_id),
             "position": chapter["items"].index(item) + 1,
-            "previous": neighbour(index - 1),
-            "next": neighbour(index + 1),
+            **service._steps(member, slide_id),
             # The person learns when this activity is the one left before the chapter is done.
             "last_to_do": len(remaining) == 1 and remaining[0]["id"] == slide_id,
             "contact_email": company.email or "",

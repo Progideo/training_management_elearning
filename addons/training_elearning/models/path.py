@@ -6,6 +6,9 @@ from odoo.exceptions import AccessError, ValidationError
 from odoo.addons.training_catalog.models.training_deletion import require_evidence_deletion
 from .course import AUTHOR, MANAGER
 
+# The welcome page presents the curriculum: it changes neither its content nor its obligations.
+WELCOME = {"welcome_title", "welcome_text", "welcome_facts", "welcome_button", "welcome_image"}
+
 
 class Path(models.Model):
     _name = "training.elearning.path"
@@ -19,6 +22,13 @@ class Path(models.Model):
     )
     active = fields.Boolean(default=True)
     introduction = fields.Text(translate=True)
+    welcome_title = fields.Char(
+        translate=True, help="{prenom} est remplacé par le prénom de l’apprenant. Sans titre, pas de page d’accueil."
+    )
+    welcome_text = fields.Text(translate=True)
+    welcome_facts = fields.Text(translate=True, help="Une information courte par ligne.")
+    welcome_button = fields.Char(translate=True)
+    welcome_image = fields.Image(max_width=2560, max_height=1600)
     line_ids = fields.One2many("training.elearning.path.line", "path_id", copy=True)
     state = fields.Selection(
         [("draft", "Draft"), ("published", "Published")],
@@ -61,7 +71,7 @@ class Path(models.Model):
         self.invalidate_recordset()
         if {"state", "bound_at", "editorial_log", "company_id"} & values.keys():
             raise AccessError(self.env._("Keep the curriculum identity and use its controlled actions."))
-        if self.filtered("bound_at"):
+        if self.filtered("bound_at") and not values.keys() <= WELCOME:
             raise ValidationError(self.env._("Create a new curriculum edition for changed composition or obligations."))
         return super().write(values)
 

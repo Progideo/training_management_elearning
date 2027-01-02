@@ -20,3 +20,4 @@ from . import test_course_karma
 from . import test_my_courses
 from . import test_chapters
 from . import test_cron_choice
+from . import test_navigation

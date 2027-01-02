@@ -35,11 +35,8 @@ class Service(models.AbstractModel):
         return status.get("score") is not None or status.get("state") not in (None, "todo", "unavailable")
 
     @api.private
-    def _chapters(self, member):
-        """Ordered chapters of a membership, with their items, state and lock."""
-        cache = self.env.context.get("learning_chapters")
-        if cache is not None and member.id in cache:
-            return cache[member.id]
+    def _chapter_outline(self, member):
+        """Ordered chapters of a membership with their activities, without any progress."""
         items = member._learning_plan()["slides"]
         slides = {s.id: s for s in self.env["slide.slide"].sudo().browse([i["id"] for i in items]).exists()}
         chapters = []
@@ -49,15 +46,7 @@ class Service(models.AbstractModel):
                 # The guide numbers the chapters: a numbering typed in the section name is dropped.
                 name = re.sub(r"^\s*\d+\s*[.)-]\s*", "", section.name or "") or member.channel_id.name
                 chapters.append({"section": section, "name": name, "items": []})
-            status = self._item_status(member, item)
-            chapters[-1]["items"].append(
-                {
-                    **item,
-                    "part": self._chapter_part(item),
-                    "status": status,
-                    "done": self._chapter_item_done(item, status),
-                }
-            )
+            chapters[-1]["items"].append(item)
         final = []
         # A course without sections keeps a single chapter and its former behaviour.
         if any(chapter["section"] for chapter in chapters):
@@ -66,39 +55,43 @@ class Service(models.AbstractModel):
             last["items"] = [i for i in last["items"] if i["kind"] != "exam"]
             if not last["items"]:
                 chapters.pop()
+        result = [
+            {"key": str(number), "number": number, "name": chapter["name"], "items": chapter["items"], "final": False}
+            for number, chapter in enumerate(chapters, start=1)
+        ]
+        if final:
+            result.append({"key": "final", "number": len(result) + 1, "name": "", "items": final, "final": True})
+        return result
+
+    @api.private
+    def _chapters(self, member):
+        """Ordered chapters of a membership, with their items, state and lock."""
+        cache = self.env.context.get("learning_chapters")
+        if cache is not None and member.id in cache:
+            return cache[member.id]
         result = []
         # A converted access keeps every chapter open (16 December 2026).
         opened = True
         free = member.sudo().learning_free_chapters
-        for index, chapter in enumerate(chapters, start=1):
+        for chapter in self._chapter_outline(member):
+            items = []
+            for item in chapter["items"]:
+                status = self._item_status(member, item)
+                items.append(
+                    {
+                        **item,
+                        "part": self._chapter_part(item),
+                        "status": status,
+                        "done": self._chapter_item_done(item, status),
+                    }
+                )
             # An optional activity never holds the next chapter. A chapter made only of
             # optional activities is done once they are, but does not hold it either.
-            required = [i for i in chapter["items"] if i["required"]]
-            done = all(i["done"] for i in required or chapter["items"])
-            result.append(
-                {
-                    "key": str(index),
-                    "number": index,
-                    "name": chapter["name"],
-                    "items": chapter["items"],
-                    "done": done,
-                    "locked": not (opened or free),
-                    "final": False,
-                }
-            )
+            required = [i for i in items if i["required"]]
+            counted = items if chapter["final"] else required or items
+            done = all(i["done"] for i in counted)
+            result.append({**chapter, "items": items, "done": done, "locked": not (opened or free)})
             opened = opened and (done or not required)
-        if final:
-            result.append(
-                {
-                    "key": "final",
-                    "number": len(result) + 1,
-                    "name": "",
-                    "items": final,
-                    "done": all(i["done"] for i in final),
-                    "locked": not (opened or free),
-                    "final": True,
-                }
-            )
         if cache is not None:
             cache[member.id] = result
         return result

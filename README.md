@@ -83,3 +83,5 @@ Suite : [notifications ciblées et rappels contractuels](docs/J19-scoped-learnin
 Suite : [invitations natives et transport confiné](docs/J20-native-invitations-and-confined-mail.md).
 
 Suite : [composition complète et preuves de restauration](docs/J21-final-release-qualification.md).
+
+Suite : [navigation et page d’accueil du parcours](docs/J30-navigation-and-welcome.md).

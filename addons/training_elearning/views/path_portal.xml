@@ -15,8 +15,9 @@
        </div>
        <h1 class="mb-0" t-out="path['name']"/>
        <p class="mb-0"><t t-out="len(path['modules'])"/> module(s)<t t-if="path['access_until']"> · accès jusqu’au <t t-out="path['access_until']"/></t></p>
-       <div t-if="path['current']" class="mt-1">
+       <div t-if="path['current']" class="mt-1 d-flex flex-wrap align-items-center gap-3">
         <a class="btn btn-primary" t-att-href="path['current']['url']">Continuer : module <t t-out="path['current']['number']"/></a>
+        <a t-if="path['welcome']" t-att-href="path['welcome']">Accueil du parcours</a>
        </div>
       </div>
       <div class="bg-white p-3 d-flex flex-column gap-2" style="flex: 0 1 18rem">
@@ -101,6 +102,26 @@
        </section>
       </aside>
      </div>
+    </div>
+   </div>
+  </t>
+ </template>
+ <template id="path_welcome" name="Welcome page of a curriculum">
+  <t t-call="website.layout" additional_title="welcome['name']" no_header="True" no_footer="True">
+   <div id="wrap" class="o_learning_welcome">
+    <img t-if="welcome['image']" t-att-src="welcome['image']" alt="" class="o_learning_welcome_image"/>
+    <div class="o_learning_welcome_content">
+     <a href="/" class="o_learning_welcome_brand" t-out="website.name"/>
+     <div class="o_learning_welcome_message">
+      <p class="o_learning_welcome_name" t-out="welcome['name']"/>
+      <h1 t-out="welcome['title']"/>
+      <p t-if="welcome['text']" class="o_learning_welcome_text" t-out="welcome['text']"/>
+      <div class="d-flex flex-wrap align-items-center gap-4">
+       <a t-if="welcome['start']" t-att-href="welcome['start']" class="o_learning_welcome_start" t-out="welcome['button']"/>
+       <a t-att-href="welcome['program']">Voir le programme</a>
+      </div>
+     </div>
+     <ul class="o_learning_welcome_facts"><li t-foreach="welcome['facts']" t-as="fact" t-out="fact"/></ul>
     </div>
    </div>
   </t>

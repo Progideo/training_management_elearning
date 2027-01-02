@@ -153,6 +153,33 @@ class Interactive(CommonContent):
                 )
             )
 
+    @http.route("/my/learning-interactive/attempt/<int:attempt_id>/next", type="http", auth="user", methods=["POST"])
+    def following(self, attempt_id, **post):
+        """Address of the next activity, read once the answers are saved: they may have opened it."""
+        try:
+            if origin() != request.env["training.elearning.lease"]._origins()[0]:
+                raise AccessError(request.env._("Use the authorized portal origin."))
+            attempts = request.env["training.elearning.interactive.attempt"]
+            member, slide, _item, _version = attempts.browse(attempt_id)._authorize()
+            step = request.env["training.elearning.service"]._steps(member, slide.id)["next"]
+            if not step or not step["open"]:
+                return private(
+                    request.make_json_response(
+                        {"ok": False, "error": "Terminez les activités obligatoires pour ouvrir la suite."}
+                    )
+                )
+            url = step["url"]
+            if step["start"]:
+                attempt = attempts._start(member.id, step["id"], step["request_key"])
+                url = "/my/learning-interactive/attempt/%s" % attempt.id
+            return private(request.make_json_response({"ok": True, "url": url}))
+        except (AccessError, MissingError):
+            raise request.not_found() from None
+        except LockError:
+            return private(
+                request.make_json_response({"ok": False, "error": "Enregistrement en cours : réessayez dans un instant."})
+            )
+
     @http.route("/my/learning-interactive/attempt/<int:attempt_id>/renew", type="http", auth="user", methods=["POST"])
     def renew(self, attempt_id, **post):
         try:

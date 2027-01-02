@@ -3,23 +3,39 @@
     // The grid is not the Bootstrap container: its clearfix pseudo-elements would become grid cells.
     .o_learning_layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; align-items: start; }
     @media (min-width: 1100px) {
-        .o_learning_layout { grid-template-columns: 16rem minmax(0, 1fr) 16rem; }
-        .o_learning_guide { position: sticky; top: 1rem; }
+        .o_learning_layout { grid-template-columns: 19rem minmax(0, 1fr) 15rem; }
+        // Below the site header, which stays at the top of the window.
+        .o_learning_menu { position: sticky; top: 5.5rem; max-height: calc(100vh - 6.5rem); overflow-y: auto; }
+        .o_learning_menu_toggle { display: none; }
+        .o_learning_menu_body { display: block !important; }
     }
     .o_learning_banner { background: var(--light, #f8f9fa); }
     .o_learning_box { border: 1px solid var(--border-color, #dee2e6); }
     // Same frame as the other training pages: thin border, header separated by a line.
     .o_learning_chapter { border: 1px solid var(--border-color, #dee2e6); background: var(--body-bg, #fff); }
     .o_learning_chapter > div:first-child { border-bottom: 1px solid var(--border-color, #dee2e6); }
-    .o_learning_guide a { display: flex; gap: .6rem; align-items: center; padding: .6rem .5rem; text-decoration: none; }
-    .o_learning_guide a.o_current { background: color-mix(in srgb, var(--warning, #ffc107) 18%, #fff); border-left: 4px solid var(--warning, #ffc107); font-weight: 700; }
-    .o_learning_guide .o_locked { display: flex; gap: .6rem; align-items: center; padding: .6rem .5rem; color: var(--secondary, #6c757d); }
+    // Course menu: native details, so that it works with the keyboard and without script.
+    .o_learning_menu summary { display: flex; gap: .6rem; align-items: center; cursor: pointer; list-style: none; &::-webkit-details-marker { display: none; } }
+    .o_learning_menu summary::after { content: "+"; font-size: 1.2rem; font-weight: 600; line-height: 1; }
+    .o_learning_menu details[open] > summary::after { content: "−"; }
+    .o_learning_menu summary:focus-visible { outline: 3px solid var(--warning, #ffc107); outline-offset: -3px; }
+    .o_learning_menu_home { display: block; padding: .7rem 1rem; border-top: 1px solid var(--border-color, #dee2e6); }
+    .o_learning_menu_module { border-top: 1px solid var(--border-color, #dee2e6); }
+    .o_learning_menu_module > summary { padding: .7rem 1rem; line-height: 1.3; }
+    .o_learning_menu_module[open] > summary { background: var(--light, #f8f9fa); }
+    .o_learning_menu_chapter { border-top: 1px solid var(--border-color, #dee2e6); }
+    .o_learning_menu_chapter > summary { padding: .65rem 1rem; font-weight: 700; font-size: .95rem; line-height: 1.3; }
+    .o_learning_menu_items { list-style: none; margin: 0; padding: 0 0 .5rem; font-size: .925rem; line-height: 1.35; }
+    .o_learning_menu_items li { display: flex; gap: .6rem; align-items: baseline; padding: .55rem 1rem; }
+    .o_learning_menu_items li.o_current { background: color-mix(in srgb, var(--warning, #ffc107) 22%, #fff); }
+    .o_learning_menu_items a { text-decoration: none; &:hover, &:focus { text-decoration: underline; } }
+    .o_learning_menu_kind { flex: 0 0 3.4rem; color: var(--gray-700, #495057); font-weight: 600; }
     .o_learning_part + .o_learning_part { border-top: 1px solid var(--border-color, #dee2e6); }
     .o_learning_item { display: flex; gap: .9rem; align-items: center; padding: .6rem 0; border-top: 1px solid var(--border-color, #dee2e6); flex-wrap: wrap; }
     .o_learning_kind { min-width: 5rem; font-size: .75rem; font-weight: 700; text-align: center; padding: .1rem .3rem; background: var(--light, #f8f9fa); }
     .o_learning_state_done { color: #0f5132; font-weight: 700; }
     .o_learning_state_wait { color: var(--primary, #0d6efd); font-weight: 700; }
-    .o_learning_state_todo { color: var(--secondary, #6c757d); font-weight: 700; }
+    .o_learning_state_todo { color: var(--gray-700, #495057); font-weight: 700; }
     // Curriculum page: the module in progress stands out, as in the course guide.
     .o_learning_path_current { background: color-mix(in srgb, var(--warning, #ffc107) 18%, #fff); }
     .o_learning_modules { display: flex; gap: .5rem; flex-wrap: wrap; list-style: none; padding: 0; margin: 0; flex: 1 1 auto; }
@@ -36,9 +52,14 @@
 .o_learning_activity {
     .o_learning_activity_layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; align-items: start; }
     @media (min-width: 992px) {
-        .o_learning_activity_layout { grid-template-columns: 17rem minmax(0, 1fr); }
-        .o_learning_activity_aside { order: -1; position: sticky; top: 1rem; }
+        .o_learning_activity_layout { grid-template-columns: 20rem minmax(0, 1fr); }
+        // Below the site header, which stays at the top of the window.
+        .o_learning_menu { position: sticky; top: 5.5rem; max-height: calc(100vh - 6.5rem); overflow-y: auto; }
+        .o_learning_activity_aside { height: 100%; }
+        .o_learning_menu_toggle { display: none; }
+        .o_learning_menu_body { display: block !important; }
     }
+    .o_learning_activity_aside { order: -1; min-width: 0; }
     .o_learning_activity_main { min-width: 0; }
     .o_learning_reading { max-width: 46rem; font-size: 1.05rem; line-height: 1.7; }
     .o_learning_reading pre { padding: 1rem; background: var(--light, #f8f9fa); }
@@ -48,10 +69,13 @@
     .o_learning_pdf iframe { height: 78vh; min-height: 32rem; }
     .o_learning_done { gap: 1rem; align-items: center; flex-wrap: wrap; padding: 1rem 1.25rem; border: 1px solid var(--border-color, #dee2e6); border-left: 4px solid var(--warning, #ffc107); background: var(--light, #f8f9fa); }
     .o_learning_steps { justify-content: space-between; gap: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-color, #dee2e6); font-weight: 700; }
-    .o_learning_steps_list { list-style: none; margin: 0; padding: 0; }
-    .o_learning_steps_list li { display: flex; gap: .5rem; justify-content: space-between; align-items: baseline; padding: .6rem 1rem; border-top: 1px solid var(--border-color, #dee2e6); }
-    .o_learning_steps_list li > span:last-child { white-space: nowrap; }
-    .o_learning_steps_list li.o_current { background: color-mix(in srgb, var(--warning, #ffc107) 18%, #fff); border-left: 4px solid var(--warning, #ffc107); }
+    .o_learning_steps { flex-wrap: wrap; align-items: center; > :last-child { margin-left: auto; } }
+    .o_learning_step_back { padding: .6rem 0; border: 0; background: none; color: var(--primary, #0d6efd); font-weight: 700; text-align: left; text-decoration: none; &:hover, &:focus { text-decoration: underline; } }
+    .o_learning_step_next {
+        display: flex; gap: 1.25rem; align-items: center; margin-left: auto; padding: .65rem 1.25rem; border: 0;
+        background: var(--primary, #0d6efd); color: #fff; line-height: 1.3; text-align: left; text-decoration: none;
+        &:hover, &:focus { color: #fff; text-decoration: underline; }
+    }
     .o_learning_goal { display: flex; flex-wrap: wrap; gap: 1.5rem; padding: 1.25rem; border: 1px solid var(--border-color, #dee2e6); border-left: 4px solid var(--warning, #ffc107); background: var(--light, #f8f9fa); }
     .o_learning_goal > div:first-child { flex: 1 1 22rem; min-width: 0; }
     .o_learning_best { flex: 0 0 14rem; display: flex; flex-direction: column; gap: .35rem; padding: 1rem; background: var(--body-bg, #fff); }
@@ -108,3 +132,25 @@
 #wrap.o_learning_course .container.d-flex::after,
 #wrap .o_learning_course .container.d-flex::before,
 #wrap .o_learning_course .container.d-flex::after { content: none; }
+
+// Welcome page of a curriculum: one full page, its illustration behind the message.
+.o_learning_welcome {
+    position: relative; display: flex; min-height: 100vh; background: #081b33; color: #fff;
+    a { color: #fff; }
+    .o_learning_welcome_image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 20%; }
+    .o_learning_welcome_content { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 2.5rem; padding: 2rem 6% 3rem; background: linear-gradient(90deg, rgba(8, 27, 51, .94) 0%, rgba(8, 27, 51, .8) 38%, rgba(8, 27, 51, .08) 66%); }
+    .o_learning_welcome_brand { font-size: 1.5rem; font-weight: 800; text-decoration: none; }
+    .o_learning_welcome_message { max-width: 37rem; display: flex; flex-direction: column; gap: 1.25rem; }
+    .o_learning_welcome_name { margin: 0; font-weight: 700; color: #ffd75e; }
+    h1 { margin: 0; font-size: clamp(2.4rem, 5vw, 4.25rem); font-weight: 800; line-height: 1.05; color: #fff; text-wrap: balance; }
+    .o_learning_welcome_text { margin: 0; font-size: 1.25rem; line-height: 1.55; white-space: pre-line; }
+    .o_learning_welcome_start { display: inline-flex; align-items: center; min-height: 3.25rem; padding: 0 1.75rem; background: #ffc20e; color: #081b33; font-size: 1.1rem; font-weight: 800; text-decoration: none; &:hover, &:focus { background: #ffd75e; color: #081b33; } }
+    .o_learning_welcome_facts { display: flex; flex-wrap: wrap; gap: .6rem 2rem; margin: 0; padding: 0; list-style: none; font-weight: 600; }
+    // On a phone, the illustration stays visible above the message.
+    @media (max-width: 767.98px) {
+        .o_learning_welcome_image { height: 55%; object-position: 65% 10%; }
+        .o_learning_welcome_content { justify-content: flex-start; gap: 1.5rem; padding-top: 1.25rem; background: linear-gradient(180deg, rgba(8, 27, 51, .55) 0%, rgba(8, 27, 51, .1) 18%, #081b33 52%); }
+        .o_learning_welcome_message { margin-top: 34vh; }
+        .o_learning_welcome_text { font-size: 1.1rem; }
+    }
+}

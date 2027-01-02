@@ -492,7 +492,7 @@ class TestNativeLessonPortal(LessonCase, HttpCase):
         self.assertTrue(page.xpath("//a[@href='%s%s/pdf' and text()='Télécharger le PDF']" % (root, pdf.id)))
         steps = page.xpath("//nav[@aria-label='Activités' and contains(@class, 'o_learning_steps')]//a")
         self.assertEqual([a.get("href") for a in steps], ["%s%s" % (root, first.id), "%s%s" % (root, last.id)])
-        listed = page.xpath("//ol[@class='o_learning_steps_list']/li")
+        listed = page.xpath("//details[contains(@class, 'o_learning_menu_chapter') and @open]//li[span]")
         self.assertEqual(len(listed), 3)
         self.assertEqual(listed[1].get("aria-current"), "page")
         self.assertIn("Activité 2 sur 3", page.text_content())

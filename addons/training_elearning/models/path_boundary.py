@@ -4,6 +4,7 @@ from odoo import api, models
 from odoo.exceptions import AccessError, ValidationError
 from odoo.fields import Domain
 from .course import AUTHOR, MANAGER
+from .path import WELCOME
 
 PATH_MODELS = {
     "training.elearning.path": AUTHOR,
@@ -43,13 +44,18 @@ class Attachment(models.Model):
     @api.private
     def _learning_path_mutation(self, values=None):
         values = values or {}
-        targets = [(file.res_model, file.res_id) for file in self.sudo()]
+        targets = [(file.res_model, file.res_id, file.res_field) for file in self.sudo()]
         targets += [
-            (values.get("res_model", file.res_model), values.get("res_id", file.res_id)) for file in self.sudo()
+            (
+                values.get("res_model", file.res_model),
+                values.get("res_id", file.res_id),
+                values.get("res_field", file.res_field),
+            )
+            for file in self.sudo()
         ]
         if not self:
-            targets.append((values.get("res_model"), values.get("res_id")))
-        for model, record_id in targets:
+            targets.append((values.get("res_model"), values.get("res_id"), values.get("res_field")))
+        for model, record_id, field in targets:
             if model not in PATH_MODELS:
                 continue
             target = self.env[model].browse(record_id).exists()
@@ -63,7 +69,9 @@ class Attachment(models.Model):
                 if model == "training.elearning.path.line"
                 else None
             )
-            if path and path.bound_at:
+            # The welcome illustration is presentation, like the other welcome fields.
+            welcome = model == "training.elearning.path" and field in WELCOME
+            if path and path.bound_at and not welcome:
                 raise ValidationError(self.env._("Keep the files of registered curriculum editions."))
             if not path:
                 raise AccessError(self.env._("Keep curriculum activation evidence in its checked native records."))
@@ -75,6 +83,7 @@ class Attachment(models.Model):
                 {
                     "res_model": values.get("res_model", self.env.context.get("default_res_model")),
                     "res_id": values.get("res_id", self.env.context.get("default_res_id")),
+                    "res_field": values.get("res_field"),
                 }
             )
         return super().create(vals_list)

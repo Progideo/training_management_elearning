@@ -42,6 +42,8 @@ class Lease(models.Model):
         values = super()._player_context()
         attempt = self.sudo().learning_attempt_id
         if attempt:
+            service = self.env["training.elearning.service"].with_context(learning_chapters={})
+            step = service._steps(attempt.membership_id, attempt.slide_id.id)["next"]
             values.update(
                 attempt=attempt.id,
                 revision=attempt.revision,
@@ -49,5 +51,13 @@ class Lease(models.Model):
                 renew="/my/learning-interactive/attempt/%s/renew" % attempt.id,
                 # Leaving the player returns to the activity page, with its score and attempts.
                 back="/my/learning/%s/interactive/%s" % (attempt.membership_id.id, attempt.slide_id.id),
+                completed=attempt.completed,
+                next={
+                    "label": step["label"],
+                    "url": "/my/learning-interactive/attempt/%s/next" % attempt.id,
+                    "open": step["open"],
+                }
+                if step
+                else None,
             )
         return values

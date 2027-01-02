@@ -2,7 +2,7 @@
 {
     "name": "Training eLearning",
     "summary": "Private native course editions and controlled learner access",
-    "version": "20.0.1.26.3",
+    "version": "20.0.1.27.0",
     "category": "Website/eLearning",
     "author": "Training Management contributors",
     "website": "https://github.com/Progideo/training_management_elearning",
@@ -39,6 +39,7 @@
         "web.assets_frontend": [
             "training_elearning/static/src/scss/course.scss",
             "training_elearning/static/src/js/dropzone.js",
+            "training_elearning/static/src/js/course_menu.js",
         ]
     },
     "application": True,

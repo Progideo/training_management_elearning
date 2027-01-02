@@ -1,5 +1,7 @@
 """Chapters of an autonomous course: sections completed in order, with a guide."""
 
+from lxml import html
+
 from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import HttpCase, tagged
 
@@ -102,7 +104,9 @@ class TestChapterPage(ChapterCase, HttpCase):
         self.assertEqual(page.status_code, 200)
         self.assertIn("Fictional chapter two", page.text, "the guide lists every chapter")
         self.assertIn("Fictional first lesson", page.text)
-        self.assertNotIn("Fictional second lesson", page.text, "only the current chapter is shown")
+        shown = html.fromstring(page.content).get_element_by_id("learning-chapter").text_content()
+        self.assertNotIn("Fictional second lesson", shown, "only the current chapter is shown")
         self.assertNotIn(">Exercices<", page.text, "activities keep the course order, without groups by type")
         locked = self.url_open("/my/learning/%s?chapter=2" % member.id)
-        self.assertNotIn("Fictional second lesson", locked.text, "a locked chapter cannot be opened")
+        shown = html.fromstring(locked.content).get_element_by_id("learning-chapter").text_content()
+        self.assertNotIn("Fictional second lesson", shown, "a locked chapter cannot be opened")

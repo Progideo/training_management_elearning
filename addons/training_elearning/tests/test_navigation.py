@@ -120,6 +120,24 @@ class TestNavigation(NavigationCase):
         self.assertEqual(service._steps(member, end_b.id)["previous"]["id"], first.id)
         self.assertEqual(service._steps(member, last.id)["previous"]["url"], chapter)
 
+    def test_opening_video_is_listed_but_closed_until_the_previous_mission_is_finished(self):
+        course = self.sections("Fictional one", "Fictional two")
+        mission = self.activity(course, 11, "Fictional mission")
+        opening = self.article(course, name="Fictional opening", sequence=21, learning_optional=True)
+        self.activity(course, 22, "Fictional second mission")
+        course.action_learning_publish()
+        member = self.member(course)
+        self.authenticate(self.learner.login, self.learner.login)
+        address = "/my/learning/%s/activities/%s" % (member.id, opening.id)
+        reader = self.url_open("/my/learning-interactive/attempt/%s" % self.start(member, mission).id)
+        menu = self.url_open("/my/learning/%s" % member.id).text
+        self.assertIn("Fictional opening", menu)
+        self.assertNotIn(address, menu)
+        self.assertEqual(self.url_open(address).status_code, 404, "a started mission is not a finished one")
+        self.save(self.config(reader))
+        self.assertIn(address, self.url_open("/my/learning/%s" % member.id).text)
+        self.assertEqual(self.url_open(address).status_code, 200)
+
     def test_closing_videos_stay_closed_until_their_mission_is_finished(self):
         course = self.sections("Fictional one")
         mission = self.activity(course, 11, "Fictional mission")

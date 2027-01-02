@@ -8,6 +8,7 @@ from uuid import uuid4
 from lxml import html
 from PIL import Image
 
+from odoo import Command
 from odoo.exceptions import ValidationError
 from odoo.tests import HttpCase, tagged
 from odoo.tools.binary import BinaryBytes
@@ -80,6 +81,7 @@ class TestNavigation(NavigationCase):
         reader = self.url_open(form.get("action"), data={i.get("name"): i.get("value") for i in form.xpath("input")})
         self.assertIn("Suivant : Fictional second mission →", reader.text)
         self.assertNotIn('class="ready"', reader.text)
+        self.assertIn('<button id="next" type="button" disabled>', reader.text, "the next chapter is locked")
         config = self.config(reader)
         self.assertEqual(self.url_open(config["next"]["url"], data={"x": "1"}).status_code, 400, "CSRF")
         token = {"csrf_token": config["csrf"]}
@@ -117,6 +119,28 @@ class TestNavigation(NavigationCase):
         self.assertEqual(service._steps(member, end_b.id)["next"]["id"], last.id)
         self.assertEqual(service._steps(member, end_b.id)["previous"]["id"], first.id)
         self.assertEqual(service._steps(member, last.id)["previous"]["url"], chapter)
+
+    def test_closing_videos_stay_closed_until_their_mission_is_finished(self):
+        course = self.sections("Fictional one")
+        mission = self.activity(course, 11, "Fictional mission")
+        after = {"learning_optional": True, "learning_prerequisite_ids": [Command.set(mission.ids)]}
+        end_a = self.article(course, name="Fictional end A", sequence=12, **after)
+        self.article(course, name="Fictional end B", sequence=13, learning_variant=True, **after)
+        course.action_learning_publish()
+        member = self.member(course)
+        self.authenticate(self.learner.login, self.learner.login)
+        closing = "/my/learning/%s/activities/%s" % (member.id, end_a.id)
+        reader = self.url_open("/my/learning-interactive/attempt/%s" % self.start(member, mission).id)
+        self.assertIn('<button id="next" type="button" disabled>', reader.text)
+        config = self.config(reader)
+        token = {"csrf_token": config["csrf"]}
+        self.assertFalse(self.url_open(config["next"]["url"], data=token).json()["ok"])
+        self.assertEqual(self.url_open(closing).status_code, 404, "its address does not open it either")
+        self.assertNotIn(closing, self.url_open("/my/learning/%s" % member.id).text)
+        self.save(config)
+        opened = self.url_open(config["next"]["url"], data=token).json()
+        self.assertEqual(opened, {"ok": True, "url": "/my/learning/%s?chapter=1" % member.id})
+        self.assertEqual(self.url_open(closing).status_code, 200)
 
     def test_menu_shows_locked_activities_without_any_link(self):
         course = self.sections("Fictional one", "Fictional two")

@@ -52,7 +52,11 @@ class Lease(models.Model):
                 # Leaving the player returns to the activity page, with its score and attempts.
                 back="/my/learning/%s/interactive/%s" % (attempt.membership_id.id, attempt.slide_id.id),
                 completed=attempt.completed,
-                next={"label": step["label"], "url": "/my/learning-interactive/attempt/%s/next" % attempt.id}
+                next={
+                    "label": step["label"],
+                    "url": "/my/learning-interactive/attempt/%s/next" % attempt.id,
+                    "open": step["open"],
+                }
                 if step
                 else None,
             )

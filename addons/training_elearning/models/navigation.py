@@ -89,7 +89,7 @@ class Service(models.AbstractModel):
                     chapter=self._chapter_label(chapter),
                     url=self._chapter_url(member, chapter),
                     start=False,
-                    open=not chapter["locked"],
+                    open=any(self._available(member, chapter, entry) for chapter, entry in group),
                 )
             return values
 
